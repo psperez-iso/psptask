@@ -201,7 +201,7 @@ export async function exportFullDatabaseJSON() {
 
   return {
     app: 'PSPtask',
-    version: '0.1.0',
+    version: '0.1.1',
     exportedAt: new Date().toISOString(),
     data: { settings, tasks, fieldDefs, catalogs, boards, infoItems }
   };

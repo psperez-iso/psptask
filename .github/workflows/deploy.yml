@@ -20,17 +20,28 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: Checkout repository (Native Git - Node 24 clean)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git init .
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --no-tags --depth=1 origin "${GITHUB_SHA}"
+          git checkout --force "${GITHUB_SHA}"
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: 'npm'
+      - name: Ensure Node.js 24 LTS
+        run: |
+          CURRENT_MAJOR=$(node -p "process.versions.node.split('.')[0]" 2>/dev/null || echo "0")
+          if [ "$CURRENT_MAJOR" -lt 24 ]; then
+            echo "Upgrading runner Node (v$CURRENT_MAJOR) to Node.js 24 LTS..."
+            curl -fsSL https://raw.githubusercontent.com/tj/n/master/bin/n | sudo N_PREFIX=/usr/local bash -s 24 || true
+            hash -r
+          fi
+          node -v
+          npm -v
 
-      - name: Install dependencies
-        run: npm install
+      - name: Install dependencies (no lockfile required)
+        run: npm install --no-audit --no-fund
 
       - name: Build production PWA
         run: npm run build
