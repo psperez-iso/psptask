@@ -1,7 +1,7 @@
 {
   "name": "psptask",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.2.0",
   "type": "module",
   "description": "PSPtask - Local-First PWA for Renewable Energy Operations & Personal Life Management",
   "scripts": {

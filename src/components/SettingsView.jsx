@@ -7,7 +7,6 @@ import {
   Trash2,
   Download,
   Upload,
-  Sparkles,
   Sliders,
   MonitorSmartphone,
   BookOpen,
@@ -15,12 +14,20 @@ import {
   Check,
   Sun,
   Moon,
-  Laptop
+  Laptop,
+  RotateCcw,
+  Paintbrush
 } from 'lucide-react';
-import { CLASSIC_PALETTES, CRAFTED_PALETTES } from '../constants/defaults';
+import {
+  CLASSIC_PALETTES,
+  CRAFTED_PALETTES,
+  DEFAULT_THEME_TOKENS,
+  THEME_TOKEN_LABELS
+} from '../constants/defaults';
 
 export default function SettingsView({
   settings,
+  isCurrentlyDark,
   onUpdateSettings,
   fieldDefs,
   onSaveFieldDef,
@@ -34,11 +41,25 @@ export default function SettingsView({
   onImportJSON,
   onShowToast
 }) {
-  const activeMode = settings.activeMode;
+  const activeMode = settings.activeMode || 'work';
   const isWork = activeMode === 'work';
   const designTheme = settings.designTheme || 'classic';
   const isCrafted = designTheme === 'crafted';
+  const lumKey = isCurrentlyDark ? 'dark' : 'light';
+  const variantKey = `${designTheme}_${activeMode}_${lumKey}`;
+
   const palette = settings.colorPalettes?.[activeMode] || [];
+
+  const defaultTokensForVariant =
+    DEFAULT_THEME_TOKENS[variantKey] || DEFAULT_THEME_TOKENS.classic_work_dark;
+  const userOverridesForVariant = settings.customThemeTokens?.[variantKey] || {};
+  const effectiveTokens = {
+    ...defaultTokensForVariant,
+    ...userOverridesForVariant
+  };
+  const hasCustomThemeColors = Object.keys(userOverridesForVariant).length > 0;
+  const hasAnyCustomThemeColors =
+    Object.keys(settings.customThemeTokens || {}).length > 0;
 
   const [newColorName, setNewColorName] = useState('');
   const [newColorHex, setNewColorHex] = useState('#c2491d');
@@ -64,6 +85,45 @@ export default function SettingsView({
     }
   };
 
+  // Update individual color token of the active theme variant
+  const handleThemeTokenChange = (tokenKey, hexVal) => {
+    const nextCustom = {
+      ...(settings.customThemeTokens || {}),
+      [variantKey]: {
+        ...userOverridesForVariant,
+        [tokenKey]: hexVal
+      }
+    };
+    onUpdateSettings({
+      ...settings,
+      customThemeTokens: nextCustom
+    });
+  };
+
+  // Reset active theme variant colors back to default
+  const handleResetActiveVariantColors = () => {
+    const nextCustom = { ...(settings.customThemeTokens || {}) };
+    delete nextCustom[variantKey];
+    onUpdateSettings({
+      ...settings,
+      customThemeTokens: nextCustom
+    });
+    if (onShowToast) {
+      onShowToast('Colores del tema actual restablecidos al predeterminado');
+    }
+  };
+
+  // Reset ALL theme variants back to factory defaults
+  const handleResetAllThemeColors = () => {
+    onUpdateSettings({
+      ...settings,
+      customThemeTokens: {}
+    });
+    if (onShowToast) {
+      onShowToast('Todos los colores de todos los temas restablecidos de fábrica');
+    }
+  };
+
   const handleApplyRecommendedPalette = (targetVariant) => {
     const source = targetVariant === 'crafted' ? CRAFTED_PALETTES : CLASSIC_PALETTES;
     onUpdateSettings({
@@ -76,8 +136,24 @@ export default function SettingsView({
     if (onShowToast) {
       onShowToast(
         targetVariant === 'crafted'
-          ? 'Aplicada paleta de pigmentos minerales y editoriales (Trabajo y Personal)'
-          : 'Restaurada paleta digital estándar'
+          ? 'Aplicadas etiquetas con pigmentos minerales y editoriales'
+          : 'Restauradas etiquetas con colores digitales predeterminados'
+      );
+    }
+  };
+
+  const handleResetModePaletteDefault = () => {
+    const source = isCrafted ? CRAFTED_PALETTES : CLASSIC_PALETTES;
+    onUpdateSettings({
+      ...settings,
+      colorPalettes: {
+        ...settings.colorPalettes,
+        [activeMode]: source[activeMode].map((c) => ({ ...c }))
+      }
+    });
+    if (onShowToast) {
+      onShowToast(
+        `Etiquetas de color (${isWork ? 'Trabajo' : 'Personal'}) restablecidas al predeterminado`
       );
     }
   };
@@ -168,47 +244,31 @@ export default function SettingsView({
   const modeCatalogs = catalogs.filter((c) => c.mode === activeMode);
 
   const usedMB = ((storageHealth?.usageBytes || 0) / (1024 * 1024)).toFixed(2);
+  const attachMB = ((storageHealth?.attachmentsBytes || 0) / (1024 * 1024)).toFixed(2);
   const quotaMB = ((storageHealth?.quotaBytes || 0) / (1024 * 1024)).toFixed(0);
   const pct =
     storageHealth?.quotaBytes > 0
       ? Math.min(100, ((storageHealth.usageBytes / storageHealth.quotaBytes) * 100).toFixed(2))
       : 1;
 
-  const sectionClass = isCrafted
-    ? 'psp-surface border p-5 sm:p-6 space-y-5'
-    : 'rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-5';
-
-  const inputClass = isCrafted
-    ? 'psp-input w-full px-3 py-2 text-sm'
-    : 'w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2.5 text-sm';
-
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-6 pb-8 w-full">
       {/* ====================================================================
-          NEW SECTION: SECOND DESIGN THEME SELECTOR ("ATELIER" vs "DIGITAL")
+          1. FAMILY THEME SELECTOR + FULL EDITABLE THEME COLORS & RESET
          ==================================================================== */}
-      <section
-        className={sectionClass}
-        style={isCrafted ? { borderColor: 'var(--psp-border)' } : undefined}
-      >
+      <section className="psp-surface p-5 sm:p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-start gap-2.5">
             <Compass
               className="w-5 h-5 mt-0.5 shrink-0"
-              style={{ color: isCrafted ? 'var(--psp-accent)' : '#0d9488' }}
+              style={{ color: 'var(--psp-accent)' }}
             />
             <div>
-              <h2
-                className="text-base sm:text-lg font-bold psp-heading"
-                style={isCrafted ? { color: 'var(--psp-text)' } : undefined}
-              >
-                Identidad Visual y Segundo Tema (Trabajo & Personal)
+              <h2 className="text-base sm:text-lg font-bold psp-heading">
+                Temas Visuales y Editor Completo de Colores
               </h2>
-              <p
-                className="text-xs mt-0.5"
-                style={isCrafted ? { color: 'var(--psp-text-2)' } : undefined}
-              >
-                Alterna entre el tema digital original y el segundo tema <strong>Atelier</strong> de diseño humano (sin degradados neón ni estética artificial), con versiones Claro y Oscuro propias para Trabajo y Personal.
+              <p className="text-xs mt-0.5" style={{ color: 'var(--psp-text-2)' }}>
+                Elige entre el Tema Digital o el Tema Atelier (Industrial & Editorial), cambia entre Claro/Oscuro y personaliza cualquier color del tema con opción de restablecer al predeterminado.
               </p>
             </div>
           </div>
@@ -217,9 +277,9 @@ export default function SettingsView({
           <div
             className="inline-flex p-1 border self-start shrink-0"
             style={{
-              backgroundColor: isCrafted ? 'var(--psp-surface-2)' : undefined,
-              borderColor: isCrafted ? 'var(--psp-border-strong)' : undefined,
-              borderRadius: isCrafted ? 'var(--psp-radius-ctrl)' : '0.75rem'
+              backgroundColor: 'var(--psp-surface-2)',
+              borderColor: 'var(--psp-border-strong)',
+              borderRadius: 'var(--psp-radius-ctrl)'
             }}
           >
             {[
@@ -236,19 +296,9 @@ export default function SettingsView({
                   onClick={() => onUpdateSettings({ ...settings, theme: m.id })}
                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold transition"
                   style={{
-                    borderRadius: isCrafted ? '4px' : '0.5rem',
-                    backgroundColor: active
-                      ? isCrafted
-                        ? 'var(--psp-surface)'
-                        : '#0f172a'
-                      : 'transparent',
-                    color: active
-                      ? isCrafted
-                        ? 'var(--psp-text)'
-                        : '#ffffff'
-                      : isCrafted
-                      ? 'var(--psp-text-2)'
-                      : '#64748b'
+                    borderRadius: 'var(--psp-radius-ctrl)',
+                    backgroundColor: active ? 'var(--psp-accent)' : 'transparent',
+                    color: active ? 'var(--psp-accent-fg)' : 'var(--psp-text-2)'
                   }}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -259,65 +309,23 @@ export default function SettingsView({
           </div>
         </div>
 
-        {/* Two Visual Theme Cards */}
+        {/* Theme Family Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* Card 1: Tema Estándar Digital */}
           <button
             type="button"
             onClick={() => handleSelectDesignTheme('classic')}
-            className="text-left p-4 border transition relative flex flex-col justify-between gap-4"
+            className="text-left p-4 border transition flex flex-col justify-between gap-3"
             style={{
-              borderRadius: isCrafted ? 'var(--psp-radius-card)' : '1rem',
-              borderColor:
-                !isCrafted
-                  ? '#0d9488'
-                  : 'var(--psp-border)',
-              backgroundColor: isCrafted ? 'var(--psp-surface-2)' : undefined,
-              boxShadow: !isCrafted ? '0 0 0 2px rgba(13, 148, 136, 0.25)' : 'none'
+              borderRadius: 'var(--psp-radius-card)',
+              borderColor: !isCrafted ? 'var(--psp-accent)' : 'var(--psp-border)',
+              backgroundColor: !isCrafted ? 'var(--psp-surface-2)' : 'var(--psp-surface)',
+              boxShadow: !isCrafted ? '0 0 0 2px var(--psp-accent-soft)' : 'none'
             }}
           >
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-bold">Tema 1 · Estándar Digital</span>
                 {!isCrafted && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-600 dark:text-teal-400">
-                    <Check className="w-3 h-3" /> Activo
-                  </span>
-                )}
-              </div>
-              <p className="text-xs opacity-75 leading-relaxed">
-                Cabeceras con degradado, tarjetas redondeadas amplias, sombras suaves y acentos Teal / Índigo clásicos de aplicación SaaS moderna.
-              </p>
-            </div>
-
-            {/* Swatch strip */}
-            <div className="flex items-center gap-2 text-[11px] font-mono opacity-80">
-              <span className="w-5 h-5 rounded-full bg-[#0f172a] border border-slate-600" title="Slate Dark" />
-              <span className="w-5 h-5 rounded-full bg-[#f8fafc] border border-slate-300" title="Slate Light" />
-              <span className="w-5 h-5 rounded-full bg-[#0d9488]" title="Teal" />
-              <span className="w-5 h-5 rounded-full bg-[#4f46e5]" title="Indigo" />
-              <span className="ml-auto">Claro & Oscuro</span>
-            </div>
-          </button>
-
-          {/* Card 2: Segundo Tema "Atelier — Industrial & Editorial" (Zero AI look) */}
-          <button
-            type="button"
-            onClick={() => handleSelectDesignTheme('crafted')}
-            className="text-left p-4 border transition relative flex flex-col justify-between gap-4"
-            style={{
-              borderRadius: isCrafted ? 'var(--psp-radius-card)' : '1rem',
-              borderColor: isCrafted ? 'var(--psp-accent)' : '#cbd5e1',
-              backgroundColor: isCrafted ? 'var(--psp-surface)' : undefined,
-              boxShadow: isCrafted ? '0 0 0 2px var(--psp-accent-soft)' : 'none'
-            }}
-          >
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-bold">
-                  Tema 2 · Atelier (Industrial & Editorial)
-                </span>
-                {isCrafted ? (
                   <span
                     className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5"
                     style={{
@@ -326,204 +334,315 @@ export default function SettingsView({
                       borderRadius: '4px'
                     }}
                   >
-                    <Check className="w-3 h-3" /> Habilitado
-                  </span>
-                ) : (
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300">
-                    Habilitar tema
+                    <Check className="w-3 h-3" /> Activo
                   </span>
                 )}
               </div>
-              <p className="text-xs opacity-80 leading-relaxed">
-                <strong>Trabajo:</strong> Estética de cuaderno de ingeniería suiza y consola SCADA en carbono mate / papel técnico, retícula de puntos sutil, bordes rectos de 6px y naranja señal.<br />
-                <strong>Personal:</strong> Papelería analógica en papel algodón / nogal nocturno, titulares editoriales con serifa, verde oliva y terracota. Cero degradados artificiales.
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--psp-text-2)' }}>
+                Bordes redondeados modernos, tipografía de interfaz limpia y paleta pizarra / teal / índigo totalmente editable.
               </p>
             </div>
+          </button>
 
-            {/* 4-way Swatch preview: Work Light/Dark + Personal Light/Dark */}
-            <div className="grid grid-cols-2 gap-2 pt-1 text-[10px] font-mono">
-              <div className="flex items-center gap-1.5 px-2 py-1 rounded border border-stone-300/60 dark:border-stone-700">
-                <span className="w-3.5 h-3.5 rounded-[2px] bg-[#efede8] border border-stone-400" />
-                <span className="w-3.5 h-3.5 rounded-[2px] bg-[#121312] border border-stone-600" />
-                <span className="w-3.5 h-3.5 rounded-[2px] bg-[#c2491d]" />
-                <span className="truncate">Trabajo C/O</span>
+          <button
+            type="button"
+            onClick={() => handleSelectDesignTheme('crafted')}
+            className="text-left p-4 border transition flex flex-col justify-between gap-3"
+            style={{
+              borderRadius: 'var(--psp-radius-card)',
+              borderColor: isCrafted ? 'var(--psp-accent)' : 'var(--psp-border)',
+              backgroundColor: isCrafted ? 'var(--psp-surface-2)' : 'var(--psp-surface)',
+              boxShadow: isCrafted ? '0 0 0 2px var(--psp-accent-soft)' : 'none'
+            }}
+          >
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-bold">
+                  Tema 2 · Atelier (Industrial & Editorial)
+                </span>
+                {isCrafted && (
+                  <span
+                    className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5"
+                    style={{
+                      backgroundColor: 'var(--psp-accent)',
+                      color: 'var(--psp-accent-fg)',
+                      borderRadius: '4px'
+                    }}
+                  >
+                    <Check className="w-3 h-3" /> Activo
+                  </span>
+                )}
               </div>
-              <div className="flex items-center gap-1.5 px-2 py-1 rounded border border-stone-300/60 dark:border-stone-700">
-                <span className="w-3.5 h-3.5 rounded-full bg-[#f5efe4] border border-stone-400" />
-                <span className="w-3.5 h-3.5 rounded-full bg-[#171412] border border-stone-600" />
-                <span className="w-3.5 h-3.5 rounded-full bg-[#466049]" />
-                <span className="truncate">Personal C/O</span>
-              </div>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--psp-text-2)' }}>
+                <strong>Trabajo:</strong> Ingeniería suiza / SCADA en papel mineral y carbono mate con retícula técnica.<br />
+                <strong>Personal:</strong> Papelería analógica en papel algodón / nogal nocturno con titulares editoriales.
+              </p>
             </div>
           </button>
         </div>
 
-        {/* Optional one-click pigment harmony sync */}
+        {/* LIVE EDITABLE THEME COLORS PANEL + RESET TO DEFAULT */}
         <div
-          className="pt-3 border-t flex flex-wrap items-center justify-between gap-2 text-xs"
-          style={{ borderColor: isCrafted ? 'var(--psp-border)' : undefined }}
+          className="p-4 sm:p-5 border space-y-4"
+          style={{
+            backgroundColor: 'var(--psp-surface-2)',
+            borderColor: 'var(--psp-border-strong)',
+            borderRadius: 'var(--psp-radius-card)'
+          }}
         >
-          <span style={isCrafted ? { color: 'var(--psp-text-2)' } : undefined}>
-            ¿Quieres armonizar también los colores de las etiquetas de tareas con el estilo elegido?
-          </span>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+            <div>
+              <div className="flex items-center gap-2">
+                <Paintbrush className="w-4 h-4" style={{ color: 'var(--psp-accent)' }} />
+                <h3 className="text-sm font-bold psp-heading">
+                  Personalizar Colores del Tema Activo:{' '}
+                  <span style={{ color: 'var(--psp-accent)' }}>
+                    {isCrafted ? 'Atelier' : 'Digital'} · {isWork ? 'Trabajo' : 'Personal'} ·{' '}
+                    {isCurrentlyDark ? 'Modo Oscuro' : 'Modo Claro'}
+                  </span>
+                </h3>
+              </div>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--psp-text-2)' }}>
+                Cambia cualquier color en vivo (afecta a PC y Móvil). Puedes cambiar de modo o luminosidad arriba para editar cada variante por separado.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                disabled={!hasCustomThemeColors}
+                onClick={handleResetActiveVariantColors}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border transition disabled:opacity-40"
+                style={{
+                  backgroundColor: 'var(--psp-surface)',
+                  borderColor: 'var(--psp-border-strong)',
+                  borderRadius: 'var(--psp-radius-ctrl)',
+                  color: 'var(--psp-text)'
+                }}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Restablecer variante actual
+              </button>
+
+              {hasAnyCustomThemeColors && (
+                <button
+                  type="button"
+                  onClick={handleResetAllThemeColors}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border transition hover:text-rose-500"
+                  style={{
+                    backgroundColor: 'var(--psp-surface)',
+                    borderColor: 'var(--psp-border)',
+                    borderRadius: 'var(--psp-radius-ctrl)'
+                  }}
+                >
+                  Restablecer todos los temas
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-3">
+            {THEME_TOKEN_LABELS.map(({ key, label }) => {
+              const currentHex = effectiveTokens[key] || '#000000';
+              const isModified =
+                userOverridesForVariant[key] &&
+                userOverridesForVariant[key].toLowerCase() !==
+                  defaultTokensForVariant[key]?.toLowerCase();
+
+              return (
+                <div
+                  key={key}
+                  className="flex items-center gap-2.5 p-2.5 border"
+                  style={{
+                    backgroundColor: 'var(--psp-surface)',
+                    borderColor: isModified
+                      ? 'var(--psp-accent)'
+                      : 'var(--psp-border)',
+                    borderRadius: 'var(--psp-radius-ctrl)'
+                  }}
+                >
+                  <input
+                    type="color"
+                    value={currentHex}
+                    onChange={(e) => handleThemeTokenChange(key, e.target.value)}
+                    className="w-8 h-8 rounded cursor-pointer border-0 bg-transparent shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold truncate" title={label}>
+                      {label}
+                    </p>
+                    <p
+                      className="text-[11px] font-mono uppercase"
+                      style={{ color: 'var(--psp-text-muted)' }}
+                    >
+                      {currentHex} {isModified ? '· editado' : ''}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ====================================================================
+          2. LAYOUT, CARDS & SECTION STYLES
+         ==================================================================== */}
+      <section className="psp-surface p-5 sm:p-6 space-y-5">
+        <div className="flex items-center gap-2.5">
+          <MonitorSmartphone className="w-5 h-5" style={{ color: 'var(--psp-accent)' }} />
+          <h2 className="text-base sm:text-lg font-bold psp-heading">
+            Disposición PC / Móvil, Estilo de Tarjetas y Vistas
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div>
+            <label
+              className="block text-xs font-semibold mb-1.5"
+              style={{ color: 'var(--psp-text-2)' }}
+            >
+              Adaptación Dispositivo (PC vs Móvil)
+            </label>
+            <select
+              value={settings.deviceLayoutMode}
+              onChange={(e) =>
+                onUpdateSettings({ ...settings, deviceLayoutMode: e.target.value })
+              }
+              className="psp-input w-full px-3 py-2 text-sm"
+            >
+              <option value="auto">Automático según pantalla</option>
+              <option value="pc">Forzar Modo PC (Pantalla completa)</option>
+              <option value="mobile">Forzar Modo Móvil (Barra inferior táctil)</option>
+            </select>
+          </div>
+
+          <div>
+            <label
+              className="block text-xs font-semibold mb-1.5"
+              style={{ color: 'var(--psp-text-2)' }}
+            >
+              Estilo de Color en Tarjetas
+            </label>
+            <select
+              value={settings.cardColorStyle}
+              onChange={(e) =>
+                onUpdateSettings({ ...settings, cardColorStyle: e.target.value })
+              }
+              className="psp-input w-full px-3 py-2 text-sm"
+            >
+              <option value="stripe">Franja Lateral + Etiqueta</option>
+              <option value="full">Tarjeta Completa Tintada</option>
+              <option value="glow">Borde Superior Marcado</option>
+              <option value="minimal">Minimalista Sobrio</option>
+            </select>
+          </div>
+
+          <div>
+            <label
+              className="block text-xs font-semibold mb-1.5"
+              style={{ color: 'var(--psp-text-2)' }}
+            >
+              Estilo Preferido de Tableros
+            </label>
+            <select
+              value={settings.defaultBoardStyle}
+              onChange={(e) =>
+                onUpdateSettings({ ...settings, defaultBoardStyle: e.target.value })
+              }
+              className="psp-input w-full px-3 py-2 text-sm"
+            >
+              <option value="trello">Kanban por Columnas (Trello)</option>
+              <option value="planner">Tabla / Agrupación (Teams Planner)</option>
+              <option value="keep">Mosaico Visual Libre (Google Keep)</option>
+              <option value="onenote">Cuaderno + Lista (OneNote)</option>
+            </select>
+          </div>
+
+          <div>
+            <label
+              className="block text-xs font-semibold mb-1.5 flex items-center gap-1.5"
+              style={{ color: 'var(--psp-text-2)' }}
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              Formato Sección "Información"
+            </label>
+            <select
+              value={settings.infoSectionMode}
+              onChange={(e) =>
+                onUpdateSettings({ ...settings, infoSectionMode: e.target.value })
+              }
+              className="psp-input w-full px-3 py-2 text-sm"
+            >
+              <option value="hybrid">Opción 3 (Defecto): Híbrido Fichas + Wiki</option>
+              <option value="wiki">Opción 1: Estilo Wiki / Páginas Markdown</option>
+              <option value="cards">Opción 2: Tarjetas Rápidas Copiado 1 Clic</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      {/* ====================================================================
+          3. CONFIGURABLE TASK COLOR TAGS + RESET DEFAULT
+         ==================================================================== */}
+      <section className="psp-surface p-5 sm:p-6 space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center gap-2.5">
+            <Palette className="w-5 h-5" style={{ color: 'var(--psp-accent)' }} />
+            <h2 className="text-base sm:text-lg font-bold psp-heading">
+              Etiquetas de Color de Tareas ({isWork ? 'Modo Profesional' : 'Modo Personal'})
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => handleApplyRecommendedPalette('crafted')}
               className="px-3 py-1.5 text-xs font-semibold border transition"
               style={{
-                borderRadius: isCrafted ? 'var(--psp-radius-ctrl)' : '0.5rem',
-                borderColor: isCrafted ? 'var(--psp-border-strong)' : '#cbd5e1',
-                backgroundColor: isCrafted ? 'var(--psp-surface-2)' : undefined
+                borderRadius: 'var(--psp-radius-ctrl)',
+                borderColor: 'var(--psp-border-strong)',
+                backgroundColor: 'var(--psp-surface-2)'
               }}
             >
-              Usar pigmentos minerales / papel (Atelier)
+              Tonos minerales (Atelier)
             </button>
             <button
               type="button"
               onClick={() => handleApplyRecommendedPalette('classic')}
               className="px-3 py-1.5 text-xs font-semibold border transition"
               style={{
-                borderRadius: isCrafted ? 'var(--psp-radius-ctrl)' : '0.5rem',
-                borderColor: isCrafted ? 'var(--psp-border)' : '#cbd5e1'
+                borderRadius: 'var(--psp-radius-ctrl)',
+                borderColor: 'var(--psp-border-strong)',
+                backgroundColor: 'var(--psp-surface-2)'
               }}
             >
-              Usar colores vivos (Digital)
+              Tonos vivos (Digital)
+            </button>
+            <button
+              type="button"
+              onClick={handleResetModePaletteDefault}
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold border transition"
+              style={{
+                borderRadius: 'var(--psp-radius-ctrl)',
+                borderColor: 'var(--psp-border-strong)'
+              }}
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Restablecer etiquetas
             </button>
           </div>
         </div>
-      </section>
 
-      {/* Appearance & Layout Mode */}
-      <section
-        className={sectionClass}
-        style={isCrafted ? { borderColor: 'var(--psp-border)' } : undefined}
-      >
-        <div className="flex items-center gap-2.5">
-          <MonitorSmartphone
-            className="w-5 h-5"
-            style={{ color: isCrafted ? 'var(--psp-accent)' : '#14b8a6' }}
-          />
-          <h2 className="text-base sm:text-lg font-bold psp-heading">
-            Disposición, Modo Claro/Oscuro y Tarjetas
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label className="block text-xs font-semibold opacity-75 mb-1.5">
-              Luminosidad (Claro / Oscuro)
-            </label>
-            <select
-              value={settings.theme}
-              onChange={(e) => onUpdateSettings({ ...settings, theme: e.target.value })}
-              className={inputClass}
-            >
-              <option value="dark">Modo Oscuro</option>
-              <option value="light">Modo Claro</option>
-              <option value="system">Automático del Sistema</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold opacity-75 mb-1.5">
-              Adaptación Dispositivo (PC vs Móvil)
-            </label>
-            <select
-              value={settings.deviceLayoutMode}
-              onChange={(e) => onUpdateSettings({ ...settings, deviceLayoutMode: e.target.value })}
-              className={inputClass}
-            >
-              <option value="auto">Automático según pantalla</option>
-              <option value="pc">Forzar Modo PC (Sidebar completa)</option>
-              <option value="mobile">Forzar Modo Móvil (Barra inferior táctil)</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold opacity-75 mb-1.5">
-              Estilo de Color en Tarjetas
-            </label>
-            <select
-              value={settings.cardColorStyle}
-              onChange={(e) => onUpdateSettings({ ...settings, cardColorStyle: e.target.value })}
-              className={inputClass}
-            >
-              <option value="stripe">Franja Lateral + Etiqueta</option>
-              <option value="full">Superficie Tintada Completa</option>
-              <option value="glow">Borde Superior / Acento Marcado</option>
-              <option value="minimal">Minimalista Sobrio</option>
-            </select>
-          </div>
-        </div>
-
-        <div
-          className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t"
-          style={{ borderColor: isCrafted ? 'var(--psp-border)' : undefined }}
-        >
-          <div>
-            <label className="block text-xs font-semibold opacity-75 mb-1.5">
-              Estilo Preferido de Tableros (Trello / Planner / Keep / OneNote)
-            </label>
-            <select
-              value={settings.defaultBoardStyle}
-              onChange={(e) => onUpdateSettings({ ...settings, defaultBoardStyle: e.target.value })}
-              className={inputClass}
-            >
-              <option value="trello">Kanban por Columnas (Estilo Trello)</option>
-              <option value="planner">Tabla / Agrupación Técnica (Estilo Teams Planner)</option>
-              <option value="keep">Mosaico Visual Libre (Estilo Google Keep)</option>
-              <option value="onenote">Cuaderno + Lista Detallada (Estilo OneNote)</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold opacity-75 mb-1.5 flex items-center gap-1.5">
-              <BookOpen className="w-3.5 h-3.5" />
-              Formato Sección "Información" (3 modos configurables)
-            </label>
-            <select
-              value={settings.infoSectionMode}
-              onChange={(e) => onUpdateSettings({ ...settings, infoSectionMode: e.target.value })}
-              className={inputClass}
-            >
-              <option value="hybrid">Opción 3 (Por defecto): Híbrido Fichas Clave + Cuerpo Wiki</option>
-              <option value="wiki">Opción 1: Estilo Wiki / Carpetas y Páginas Markdown</option>
-              <option value="cards">Opción 2: Tarjetas Rápidas con Copiado en 1 Clic</option>
-            </select>
-          </div>
-        </div>
-      </section>
-
-      {/* Configurable Color Palettes per Mode */}
-      <section
-        className={sectionClass}
-        style={isCrafted ? { borderColor: 'var(--psp-border)' } : undefined}
-      >
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-2.5">
-            <Palette
-              className="w-5 h-5"
-              style={{ color: isCrafted ? 'var(--psp-accent)' : '#f59e0b' }}
-            />
-            <h2 className="text-base sm:text-lg font-bold psp-heading">
-              Colores Configurables ({isWork ? 'Modo Profesional' : 'Modo Personal'})
-            </h2>
-          </div>
-          <span className="text-xs opacity-70">
-            Paleta independiente para cada entorno
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3">
           {palette.map((c) => (
             <div
               key={c.id}
               className="flex items-center gap-2.5 p-2.5 border"
               style={{
-                borderRadius: isCrafted ? 'var(--psp-radius-ctrl)' : '1rem',
-                borderColor: isCrafted ? 'var(--psp-border)' : undefined,
-                backgroundColor: isCrafted ? 'var(--psp-surface-2)' : undefined
+                borderRadius: 'var(--psp-radius-ctrl)',
+                borderColor: 'var(--psp-border)',
+                backgroundColor: 'var(--psp-surface-2)'
               }}
             >
               <input
@@ -542,7 +661,7 @@ export default function SettingsView({
                 type="button"
                 onClick={() => handleDeleteColor(c.id)}
                 className="p-1.5 opacity-60 hover:opacity-100 hover:text-rose-500 rounded"
-                title="Eliminar color"
+                title="Eliminar etiqueta"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -550,7 +669,7 @@ export default function SettingsView({
           ))}
         </div>
 
-        <form onSubmit={handleAddColor} className="flex flex-wrap items-center gap-2.5 pt-2">
+        <form onSubmit={handleAddColor} className="flex flex-wrap items-center gap-2.5 pt-1">
           <input
             type="color"
             value={newColorHex}
@@ -562,15 +681,11 @@ export default function SettingsView({
             value={newColorName}
             onChange={(e) => setNewColorName(e.target.value)}
             placeholder="Nombre de nueva etiqueta de color..."
-            className={`flex-1 min-w-[200px] ${inputClass}`}
+            className="psp-input flex-1 min-w-[200px] px-3 py-2 text-sm"
           />
           <button
             type="submit"
-            className={
-              isCrafted
-                ? 'psp-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold'
-                : 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold'
-            }
+            className="psp-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold"
           >
             <Plus className="w-4 h-4" />
             Añadir Color
@@ -578,44 +693,40 @@ export default function SettingsView({
         </form>
       </section>
 
-      {/* Editable Fields & Self-Learning Autocomplete Manager */}
-      <section
-        className={sectionClass}
-        style={isCrafted ? { borderColor: 'var(--psp-border)' } : undefined}
-      >
+      {/* ====================================================================
+          4. EDITABLE FIELDS & AUTO-LEARNING AUTOCOMPLETE CATALOG
+         ==================================================================== */}
+      <section className="psp-surface p-5 sm:p-6 space-y-5">
         <div className="flex items-center gap-2.5">
-          <Sliders
-            className="w-5 h-5"
-            style={{ color: isCrafted ? 'var(--psp-accent)' : '#6366f1' }}
-          />
+          <Sliders className="w-5 h-5" style={{ color: 'var(--psp-accent)' }} />
           <div>
             <h2 className="text-base sm:text-lg font-bold psp-heading">
-              Campos Editables y Catálogo Aprendido ({isWork ? 'Renovables' : 'Personal'})
+              Campos Editables y Catálogo Auto-Aprendido ({isWork ? 'Renovables' : 'Personal'})
             </h2>
-            <p className="text-xs opacity-75">
+            <p className="text-xs" style={{ color: 'var(--psp-text-2)' }}>
               Activa/desactiva campos existentes, renómbralos o añade campos nuevos con autocompletado.
             </p>
           </div>
         </div>
 
-        <div className="space-y-2">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
           {modeFields.map((f) => (
             <div
               key={f.id}
               className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 p-3 border"
               style={{
-                borderRadius: isCrafted ? 'var(--psp-radius-ctrl)' : '1rem',
-                borderColor: isCrafted ? 'var(--psp-border)' : undefined,
-                backgroundColor: isCrafted ? 'var(--psp-surface-2)' : undefined
+                borderRadius: 'var(--psp-radius-ctrl)',
+                borderColor: 'var(--psp-border)',
+                backgroundColor: 'var(--psp-surface-2)'
               }}
             >
-              <div className="flex items-center gap-3 flex-1 min-w-[200px]">
+              <div className="flex items-center gap-3 flex-1 min-w-[180px]">
                 <input
                   type="checkbox"
                   checked={f.enabled !== false}
                   onChange={(e) => onSaveFieldDef({ ...f, enabled: e.target.checked })}
                   className="w-4 h-4 rounded"
-                  style={isCrafted ? { accentColor: 'var(--psp-accent)' } : undefined}
+                  style={{ accentColor: 'var(--psp-accent)' }}
                 />
                 <input
                   type="text"
@@ -629,9 +740,9 @@ export default function SettingsView({
                 <span
                   className="text-[11px] px-2.5 py-0.5 border font-mono"
                   style={{
-                    borderRadius: isCrafted ? '3px' : '9999px',
-                    borderColor: isCrafted ? 'var(--psp-border-strong)' : 'transparent',
-                    backgroundColor: isCrafted ? 'var(--psp-surface)' : undefined
+                    borderRadius: '4px',
+                    borderColor: 'var(--psp-border-strong)',
+                    backgroundColor: 'var(--psp-surface)'
                   }}
                 >
                   {f.type === 'autocomplete'
@@ -659,9 +770,9 @@ export default function SettingsView({
           onSubmit={handleCreateCustomField}
           className="p-4 border space-y-3"
           style={{
-            borderRadius: isCrafted ? 'var(--psp-radius-card)' : '1rem',
-            borderColor: isCrafted ? 'var(--psp-border)' : undefined,
-            backgroundColor: isCrafted ? 'var(--psp-surface-2)' : undefined
+            borderRadius: 'var(--psp-radius-card)',
+            borderColor: 'var(--psp-border)',
+            backgroundColor: 'var(--psp-surface-2)'
           }}
         >
           <span className="text-xs font-bold uppercase tracking-wider opacity-75">
@@ -673,14 +784,16 @@ export default function SettingsView({
               value={newFieldLabel}
               onChange={(e) => setNewFieldLabel(e.target.value)}
               placeholder={
-                isWork ? 'Ej. Potencia Afectada (MW), Nº Pedido...' : 'Ej. Nº Póliza, Teléfono Asistencia...'
+                isWork
+                  ? 'Ej. Potencia Afectada (MW), Nº Pedido...'
+                  : 'Ej. Nº Póliza, Teléfono Asistencia...'
               }
-              className={inputClass}
+              className="psp-input px-3 py-2 text-sm"
             />
             <select
               value={newFieldType}
               onChange={(e) => setNewFieldType(e.target.value)}
-              className={inputClass}
+              className="psp-input px-3 py-2 text-sm"
             >
               <option value="autocomplete">Texto con Autocompletado (Aprende solo)</option>
               <option value="text">Texto simple</option>
@@ -690,11 +803,7 @@ export default function SettingsView({
             </select>
             <button
               type="submit"
-              className={
-                isCrafted
-                  ? 'psp-btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold'
-                  : 'inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold'
-              }
+              className="psp-btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold"
             >
               <Plus className="w-4 h-4" />
               Crear Campo
@@ -706,15 +815,15 @@ export default function SettingsView({
               value={newFieldOptions}
               onChange={(e) => setNewFieldOptions(e.target.value)}
               placeholder="Opciones separadas por comas (ej. Abierto, En descargo, Cerrado)"
-              className={inputClass}
+              className="psp-input w-full px-3 py-2 text-sm"
             />
           )}
         </form>
 
-        {/* Learned Autocomplete Values */}
         <div className="pt-2 space-y-3">
           <h3 className="text-sm font-bold psp-heading">
-            Catálogo registrado en {isWork ? 'Trabajo (Plantas, Proveedores, Clientes)' : 'Personal (Compañías)'}
+            Catálogo registrado en{' '}
+            {isWork ? 'Trabajo (Plantas, Proveedores, Clientes)' : 'Personal (Compañías)'}
           </h3>
 
           <div className="flex flex-wrap gap-2">
@@ -723,12 +832,14 @@ export default function SettingsView({
                 key={item.id}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium border"
                 style={{
-                  borderRadius: isCrafted ? 'var(--psp-radius-ctrl)' : '0.75rem',
-                  borderColor: isCrafted ? 'var(--psp-border-strong)' : 'transparent',
-                  backgroundColor: isCrafted ? 'var(--psp-surface-2)' : undefined
+                  borderRadius: 'var(--psp-radius-ctrl)',
+                  borderColor: 'var(--psp-border-strong)',
+                  backgroundColor: 'var(--psp-surface-2)'
                 }}
               >
-                <span className="text-[10px] uppercase font-mono opacity-60">{item.category}:</span>
+                <span className="text-[10px] uppercase font-mono opacity-60">
+                  {item.category}:
+                </span>
                 {item.value}
                 <button
                   type="button"
@@ -746,7 +857,7 @@ export default function SettingsView({
             <select
               value={newCatCategory}
               onChange={(e) => setNewCatCategory(e.target.value)}
-              className={`w-auto ${inputClass}`}
+              className="psp-input px-3 py-2 text-xs"
             >
               {modeFields
                 .filter((f) => f.type === 'autocomplete')
@@ -761,15 +872,11 @@ export default function SettingsView({
               value={newCatValue}
               onChange={(e) => setNewCatValue(e.target.value)}
               placeholder="Pre-cargar planta, proveedor o compañía manualmente..."
-              className={`flex-1 min-w-[200px] ${inputClass}`}
+              className="psp-input flex-1 min-w-[200px] px-3 py-2 text-xs"
             />
             <button
               type="submit"
-              className={
-                isCrafted
-                  ? 'psp-btn-primary px-3.5 py-2 text-xs font-semibold'
-                  : 'px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold'
-              }
+              className="psp-btn-primary px-3.5 py-2 text-xs font-semibold"
             >
               Guardar sugerencia
             </button>
@@ -777,52 +884,59 @@ export default function SettingsView({
         </div>
       </section>
 
-      {/* IndexedDB Health, Persistence & Quick JSON Backup */}
-      <section
-        className={sectionClass}
-        style={isCrafted ? { borderColor: 'var(--psp-border)' } : undefined}
-      >
+      {/* ====================================================================
+          5. INDEXEDDB STORAGE QUOTA, ATTACHMENTS USAGE & PERSISTENCE
+         ==================================================================== */}
+      <section className="psp-surface p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2.5">
-            <Database
-              className="w-5 h-5"
-              style={{ color: isCrafted ? 'var(--psp-accent)' : '#0ea5e9' }}
-            />
+            <Database className="w-5 h-5" style={{ color: 'var(--psp-accent)' }} />
             <h2 className="text-base sm:text-lg font-bold psp-heading">
-              Almacenamiento Local IndexedDB y Persistencia
+              Almacenamiento Local IndexedDB, Adjuntos y Persistencia
             </h2>
           </div>
 
           <span
             className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 border"
             style={{
-              borderRadius: isCrafted ? 'var(--psp-radius-ctrl)' : '9999px',
-              borderColor: isCrafted ? 'var(--psp-border-strong)' : 'transparent',
-              backgroundColor: isCrafted ? 'var(--psp-surface-2)' : undefined
+              borderRadius: 'var(--psp-radius-ctrl)',
+              borderColor: 'var(--psp-border-strong)',
+              backgroundColor: 'var(--psp-surface-2)'
             }}
           >
             <ShieldCheck className="w-4 h-4" />
-            {storageHealth?.persisted ? 'Persistencia Protegida Activa' : 'Persistencia Estándar'}
+            {storageHealth?.persisted
+              ? 'Persistencia Protegida Activa'
+              : 'Persistencia Estándar'}
           </span>
         </div>
 
         <div className="space-y-1.5">
-          <div className="flex justify-between text-xs opacity-80 psp-tabular">
-            <span>Uso actual IndexedDB: <strong>{usedMB} MB</strong></span>
-            <span>Cuota navegador disponible: <strong>{quotaMB} MB</strong> ({pct}%)</span>
+          <div
+            className="flex flex-wrap justify-between gap-2 text-xs psp-tabular"
+            style={{ color: 'var(--psp-text-2)' }}
+          >
+            <span>
+              Uso total IndexedDB: <strong>{usedMB} MB</strong> · Adjuntos/Imágenes:{' '}
+              <strong>{attachMB} MB</strong> ({storageHealth?.counts?.attachments || 0}{' '}
+              ficheros)
+            </span>
+            <span>
+              Cuota navegador disponible: <strong>{quotaMB} MB</strong> ({pct}%)
+            </span>
           </div>
           <div
             className="w-full h-2 overflow-hidden"
             style={{
-              borderRadius: isCrafted ? '2px' : '9999px',
-              backgroundColor: isCrafted ? 'var(--psp-surface-2)' : undefined
+              borderRadius: '4px',
+              backgroundColor: 'var(--psp-surface-2)'
             }}
           >
             <div
               className="h-full transition-all"
               style={{
                 width: `${Math.max(2, Number(pct))}%`,
-                backgroundColor: isCrafted ? 'var(--psp-accent)' : '#14b8a6'
+                backgroundColor: 'var(--psp-accent)'
               }}
             />
           </div>
@@ -833,11 +947,7 @@ export default function SettingsView({
             <button
               type="button"
               onClick={onRequestPersist}
-              className={
-                isCrafted
-                  ? 'psp-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold'
-                  : 'inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow'
-              }
+              className="psp-btn-primary inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold"
             >
               <ShieldCheck className="w-4 h-4" />
               Marcar IndexedDB como Persistente
@@ -849,19 +959,19 @@ export default function SettingsView({
             onClick={onExportJSON}
             className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold border transition"
             style={{
-              borderRadius: isCrafted ? 'var(--psp-radius-ctrl)' : '0.75rem',
-              borderColor: isCrafted ? 'var(--psp-border-strong)' : '#334155'
+              borderRadius: 'var(--psp-radius-ctrl)',
+              borderColor: 'var(--psp-border-strong)'
             }}
           >
             <Download className="w-4 h-4" />
-            Exportar Copia JSON
+            Exportar Copia Completa JSON (Incluye Adjuntos)
           </button>
 
           <label
             className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold border cursor-pointer transition"
             style={{
-              borderRadius: isCrafted ? 'var(--psp-radius-ctrl)' : '0.75rem',
-              borderColor: isCrafted ? 'var(--psp-border-strong)' : '#cbd5e1'
+              borderRadius: 'var(--psp-radius-ctrl)',
+              borderColor: 'var(--psp-border-strong)'
             }}
           >
             <Upload className="w-4 h-4" />

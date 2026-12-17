@@ -1,4 +1,4 @@
-const CACHE_NAME = 'psptask-cache-v0.1.2';
+const CACHE_NAME = 'psptask-cache-v0.2.0';
 const CORE_ASSETS = [
   './',
   './index.html',

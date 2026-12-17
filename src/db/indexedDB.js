@@ -1,4 +1,5 @@
 import {
+  APP_VERSION,
   DEFAULT_SETTINGS,
   DEFAULT_FIELD_DEFS,
   INITIAL_SEED_CATALOGS,
@@ -82,6 +83,114 @@ export async function deleteFromStore(storeName, id) {
   return txRun(storeName, 'readwrite', (store) => store.delete(id));
 }
 
+export async function getAttachmentsByTaskId(taskId) {
+  if (!taskId) return [];
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('attachments', 'readonly');
+    const store = tx.objectStore('attachments');
+    if (store.indexNames.contains('by_task')) {
+      const idx = store.index('by_task');
+      const req = idx.getAll(taskId);
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    } else {
+      const req = store.getAll();
+      req.onsuccess = () =>
+        resolve((req.result || []).filter((a) => a.taskId === taskId));
+      req.onerror = () => reject(req.error);
+    }
+  });
+}
+
+export async function deleteAttachmentsByTaskId(taskId) {
+  const list = await getAttachmentsByTaskId(taskId);
+  for (const att of list) {
+    await deleteFromStore('attachments', att.id);
+  }
+}
+
+/**
+ * Converts a File/Blob into an IndexedDB-friendly attachment record
+ * with an optional lightweight preview thumbnail for images.
+ */
+export async function fileToAttachmentRecord(file, taskId, source = 'upload') {
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+
+  const mimeType = file.type || 'application/octet-stream';
+  const isImage = mimeType.startsWith('image/');
+
+  // Create lightweight thumbnail for smooth card previews if image
+  let thumbUrl = null;
+  if (isImage) {
+    thumbUrl = await createImageThumbnail(dataUrl, 260).catch(() => dataUrl);
+  }
+
+  return {
+    id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    taskId,
+    name: file.name || (isImage ? `imagen-${Date.now()}.png` : `archivo-${Date.now()}`),
+    mimeType,
+    size: file.size || Math.round((dataUrl.length * 3) / 4),
+    isImage,
+    source, // 'upload' | 'drop' | 'paste'
+    dataUrl,
+    thumbUrl,
+    createdAt: Date.now()
+  };
+}
+
+function createImageThumbnail(dataUrl, maxDim = 260) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const ratio = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+      const w = Math.max(1, Math.round(img.width * ratio));
+      const h = Math.max(1, Math.round(img.height * ratio));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      resolve(canvas.toDataURL('image/webp', 0.8));
+    };
+    img.onerror = reject;
+    img.src = dataUrl;
+  });
+}
+
+/**
+ * Returns lightweight attachment summaries grouped by taskId for fast card rendering
+ */
+export async function getAllAttachmentSummaries() {
+  const all = await getAllFromStore('attachments');
+  const byTask = {};
+  for (const att of all) {
+    if (!byTask[att.taskId]) {
+      byTask[att.taskId] = { imageCount: 0, fileCount: 0, thumbs: [], totalBytes: 0 };
+    }
+    byTask[att.taskId].totalBytes += att.size || 0;
+    if (att.isImage) {
+      byTask[att.taskId].imageCount += 1;
+      if (byTask[att.taskId].thumbs.length < 4) {
+        byTask[att.taskId].thumbs.push({
+          id: att.id,
+          name: att.name,
+          src: att.thumbUrl || att.dataUrl
+        });
+      }
+    } else {
+      byTask[att.taskId].fileCount += 1;
+    }
+  }
+  return byTask;
+}
+
 export async function initializeDatabaseIfNeeded() {
   const existingSettings = await txRun('settings', 'readonly', (s) => s.get('global'));
   if (!existingSettings) {
@@ -110,9 +219,6 @@ export async function initializeDatabaseIfNeeded() {
   }
 }
 
-/**
- * Auto-learns values entered in autocomplete fields so PSPtask feeds itself over time.
- */
 export async function learnCatalogEntries(mode, entriesToLearn = []) {
   if (!entriesToLearn.length) return;
   const allCatalogs = await getAllFromStore('catalogs');
@@ -169,9 +275,12 @@ export async function getStorageHealth() {
     getAllFromStore('attachments')
   ]);
 
+  const attachmentsBytes = attachments.reduce((sum, a) => sum + (a.size || 0), 0);
+
   return {
-    usageBytes: usage,
+    usageBytes: Math.max(usage, attachmentsBytes),
     quotaBytes: quota,
+    attachmentsBytes,
     persisted,
     counts: {
       tasks: tasks.length,
@@ -190,20 +299,21 @@ export async function requestPersistentStorage() {
 }
 
 export async function exportFullDatabaseJSON() {
-  const [settings, tasks, fieldDefs, catalogs, boards, infoItems] = await Promise.all([
+  const [settings, tasks, fieldDefs, catalogs, boards, infoItems, attachments] = await Promise.all([
     getAllFromStore('settings'),
     getAllFromStore('tasks'),
     getAllFromStore('fieldDefs'),
     getAllFromStore('catalogs'),
     getAllFromStore('boards'),
-    getAllFromStore('infoItems')
+    getAllFromStore('infoItems'),
+    getAllFromStore('attachments')
   ]);
 
   return {
     app: 'PSPtask',
-    version: '0.1.2',
+    version: APP_VERSION,
     exportedAt: new Date().toISOString(),
-    data: { settings, tasks, fieldDefs, catalogs, boards, infoItems }
+    data: { settings, tasks, fieldDefs, catalogs, boards, infoItems, attachments }
   };
 }
 
@@ -211,7 +321,7 @@ export async function importFullDatabaseJSON(payload) {
   if (!payload || payload.app !== 'PSPtask' || !payload.data) {
     throw new Error('Archivo JSON no válido para PSPtask');
   }
-  const stores = ['settings', 'tasks', 'fieldDefs', 'catalogs', 'boards', 'infoItems'];
+  const stores = ['settings', 'tasks', 'fieldDefs', 'catalogs', 'boards', 'infoItems', 'attachments'];
   for (const s of stores) {
     const list = payload.data[s];
     if (Array.isArray(list)) {

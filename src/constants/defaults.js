@@ -1,4 +1,4 @@
-export const APP_VERSION = '0.1.2';
+export const APP_VERSION = '0.2.0';
 
 export const CLASSIC_PALETTES = {
   work: [
@@ -19,7 +19,6 @@ export const CLASSIC_PALETTES = {
   ]
 };
 
-// Natural, non-neon mineral & stationery pigments tailored for the Crafted theme
 export const CRAFTED_PALETTES = {
   work: [
     { id: 'w-red', name: 'Descargo / Urgente', hex: '#c2491d' },
@@ -39,20 +38,136 @@ export const CRAFTED_PALETTES = {
   ]
 };
 
+/**
+ * Factory default colors for every Theme Family x Mode x Luminosity.
+ * Key format: `${designTheme}_${mode}_${isDark ? 'dark' : 'light'}`
+ */
+export const DEFAULT_THEME_TOKENS = {
+  classic_work_light: {
+    bg: '#f1f5f9',
+    surface: '#ffffff',
+    surface2: '#f8fafc',
+    border: '#e2e8f0',
+    borderStrong: '#cbd5e1',
+    text: '#0f172a',
+    text2: '#475569',
+    textMuted: '#64748b',
+    accent: '#0d9488',
+    accentFg: '#ffffff'
+  },
+  classic_work_dark: {
+    bg: '#020617',
+    surface: '#0f172a',
+    surface2: '#1e293b',
+    border: '#1e293b',
+    borderStrong: '#334155',
+    text: '#f1f5f9',
+    text2: '#94a3b8',
+    textMuted: '#64748b',
+    accent: '#14b8a6',
+    accentFg: '#ffffff'
+  },
+  classic_personal_light: {
+    bg: '#f1f5f9',
+    surface: '#ffffff',
+    surface2: '#f8fafc',
+    border: '#e2e8f0',
+    borderStrong: '#cbd5e1',
+    text: '#0f172a',
+    text2: '#475569',
+    textMuted: '#64748b',
+    accent: '#4f46e5',
+    accentFg: '#ffffff'
+  },
+  classic_personal_dark: {
+    bg: '#020617',
+    surface: '#0f172a',
+    surface2: '#1e293b',
+    border: '#1e293b',
+    borderStrong: '#334155',
+    text: '#f1f5f9',
+    text2: '#94a3b8',
+    textMuted: '#64748b',
+    accent: '#6366f1',
+    accentFg: '#ffffff'
+  },
+
+  crafted_work_light: {
+    bg: '#efede8',
+    surface: '#faf9f5',
+    surface2: '#e6e3dc',
+    border: '#d5d0c5',
+    borderStrong: '#b8b2a6',
+    text: '#191a19',
+    text2: '#4a4d4a',
+    textMuted: '#70736f',
+    accent: '#c2491d',
+    accentFg: '#faf9f5'
+  },
+  crafted_work_dark: {
+    bg: '#121312',
+    surface: '#1a1c1a',
+    surface2: '#222522',
+    border: '#2e312e',
+    borderStrong: '#434743',
+    text: '#e8e6df',
+    text2: '#a5a39b',
+    textMuted: '#76756e',
+    accent: '#d96b38',
+    accentFg: '#121312'
+  },
+  crafted_personal_light: {
+    bg: '#f5efe4',
+    surface: '#fffdf9',
+    surface2: '#ece4d5',
+    border: '#dfd6c5',
+    borderStrong: '#c8bca8',
+    text: '#241f1b',
+    text2: '#5c534a',
+    textMuted: '#857a6e',
+    accent: '#466049',
+    accentFg: '#fffdf9'
+  },
+  crafted_personal_dark: {
+    bg: '#171412',
+    surface: '#211d1a',
+    surface2: '#2a2420',
+    border: '#352e29',
+    borderStrong: '#4a4039',
+    text: '#efe9df',
+    text2: '#b0a498',
+    textMuted: '#80756b',
+    accent: '#88a886',
+    accentFg: '#171412'
+  }
+};
+
+export const THEME_TOKEN_LABELS = [
+  { key: 'bg', label: 'Fondo general de pantalla' },
+  { key: 'surface', label: 'Fondo de tarjetas y paneles' },
+  { key: 'surface2', label: 'Superficie secundaria / cabeceras' },
+  { key: 'border', label: 'Líneas y bordes suaves' },
+  { key: 'borderStrong', label: 'Bordes de controles e inputs' },
+  { key: 'text', label: 'Texto principal' },
+  { key: 'text2', label: 'Texto secundario' },
+  { key: 'accent', label: 'Color de acento / botones' },
+  { key: 'accentFg', label: 'Texto sobre botón de acento' }
+];
+
 export const DEFAULT_SETTINGS = {
   id: 'global',
-  activeMode: 'work', // 'work' | 'personal' — strictly isolated
-  designTheme: 'classic', // 'classic' (Tema 1 Digital) | 'crafted' (Tema 2 Autor: Industrial & Editorial)
+  activeMode: 'work', // 'work' | 'personal'
+  designTheme: 'classic', // 'classic' | 'crafted'
   theme: 'dark', // 'light' | 'dark' | 'system'
   deviceLayoutMode: 'auto', // 'auto' | 'pc' | 'mobile'
   cardColorStyle: 'stripe', // 'stripe' | 'full' | 'glow' | 'minimal'
-  defaultBoardStyle: 'trello', // 'trello' | 'planner' | 'keep' | 'onenote'
-  infoSectionMode: 'hybrid', // 'hybrid' (Opción 3 defecto) | 'wiki' (Opción 1) | 'cards' (Opción 2)
-  colorPalettes: CLASSIC_PALETTES
+  defaultBoardStyle: 'trello',
+  infoSectionMode: 'hybrid',
+  colorPalettes: CLASSIC_PALETTES,
+  customThemeTokens: {} // Stores user overrides per `${designTheme}_${mode}_${light|dark}`
 };
 
 export const DEFAULT_FIELD_DEFS = [
-  // Modo Trabajo (Energías Renovables) — todos editables y ampliables
   {
     id: 'wf-plant',
     mode: 'work',
@@ -117,7 +232,6 @@ export const DEFAULT_FIELD_DEFS = [
     enabled: true
   },
 
-  // Modo Personal (Renovaciones, Seguros, Suscripciones, Vida)
   {
     id: 'pf-category',
     mode: 'personal',
@@ -188,9 +302,25 @@ export const INITIAL_SEED_TASKS = [
     status: 'inbox',
     title: 'Revisión termográfica celdas MT y trafo principal',
     description: 'Coordinar ventana de descargo con operador y verificar pares de apriete con contrata.',
+    descriptionHtml: '<p>Coordinar <strong>ventana de descargo</strong> con operador y verificar <span style="text-decoration: underline; text-decoration-color: #ef4444; text-decoration-thickness: 2px;">pares de apriete en celdas MT</span> con contrata.</p>',
     colorId: 'w-red',
     priority: 'alta',
     dueDate: new Date(Date.now() + 86400000 * 3).toISOString().slice(0, 10),
+    emails: [
+      {
+        id: 'em-1',
+        addressOrSubject: 'descargos.red@operador-at.es — Solicitud Ventana SET Valdecaballeros',
+        note: 'Hilo con autorización de maniobra y teléfonos de jefe de descargo'
+      }
+    ],
+    checklist: [
+      { id: 'chk-1', text: 'Solicitar permiso de trabajo y descargo AT', done: true, completedAt: '16/12/2026, 10:20' },
+      { id: 'chk-2', text: 'Confirmar equipo termográfico calibrado con Elecnor', done: false, completedAt: null }
+    ],
+    quickNotes: 'Llamar a jefe de planta 24h antes para llaves de sala celdas.',
+    comments: [
+      { id: 'cm-1', text: 'Contrata confirma disponibilidad de 2 oficiales AT.', createdAt: '16/12/2026, 12:15' }
+    ],
     customValues: {
       plantName: 'SET Valdecaballeros 220/30kV',
       technology: 'SET / Subestación',
@@ -207,9 +337,16 @@ export const INITIAL_SEED_TASKS = [
     status: 'inbox',
     title: 'Sustitución ventiladores inversor central #04',
     description: 'Repuesto recibido en almacén de planta. Confirmar asistencia técnico.',
+    descriptionHtml: '<p>Repuesto recibido en almacén de planta. Confirmar asistencia técnico a primera hora.</p>',
     colorId: 'w-amber',
     priority: 'media',
     dueDate: new Date(Date.now() + 86400000 * 6).toISOString().slice(0, 10),
+    emails: [],
+    checklist: [
+      { id: 'chk-3', text: 'Verificar albarán repuesto en caseta O&M', done: false, completedAt: null }
+    ],
+    quickNotes: '',
+    comments: [],
     customValues: {
       plantName: 'PFV Sol de Levante 45MW',
       technology: 'Solar FV',
@@ -226,9 +363,16 @@ export const INITIAL_SEED_TASKS = [
     status: 'inbox',
     title: 'Renovación Seguro Todo Riesgo Coche',
     description: 'Comparar prima antes del preaviso legal de 30 días para negociar bajada.',
+    descriptionHtml: '<p>Comparar prima antes del <strong>preaviso legal de 30 días</strong> para negociar bajada o cambio.</p>',
     colorId: 'p-indigo',
     priority: 'alta',
     dueDate: new Date(Date.now() + 86400000 * 24).toISOString().slice(0, 10),
+    emails: [],
+    checklist: [
+      { id: 'chk-p1', text: 'Revisar recibo bancario del año anterior', done: false, completedAt: null }
+    ],
+    quickNotes: 'Teléfono retenciones: pedir descuento fidelidad.',
+    comments: [],
     customValues: {
       lifeCategory: 'Seguro',
       providerCompany: 'Mapfre Seguros',
