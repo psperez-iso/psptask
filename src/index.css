@@ -5,18 +5,217 @@
 @layer base {
   :root {
     color-scheme: light;
+    /* Classic Theme Defaults (Light) */
+    --psp-bg: #f1f5f9;
+    --psp-surface: #ffffff;
+    --psp-surface-2: #f8fafc;
+    --psp-border: #e2e8f0;
+    --psp-border-strong: #cbd5e1;
+    --psp-text: #0f172a;
+    --psp-text-2: #475569;
+    --psp-text-muted: #64748b;
+    --psp-accent: #0d9488;
+    --psp-accent-hover: #0f766e;
+    --psp-accent-fg: #ffffff;
+    --psp-accent-soft: rgba(13, 148, 136, 0.11);
+    --psp-radius-card: 1rem;
+    --psp-radius-ctrl: 0.75rem;
+    --psp-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05);
+    --psp-font-heading: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --psp-font-body: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --psp-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
+
+  :root[data-skin="classic"][data-mode="personal"] {
+    --psp-accent: #4f46e5;
+    --psp-accent-hover: #4338ca;
+    --psp-accent-soft: rgba(79, 70, 229, 0.11);
+  }
+
   .dark {
     color-scheme: dark;
+    --psp-bg: #020617;
+    --psp-surface: #0f172a;
+    --psp-surface-2: #020617;
+    --psp-border: #1e293b;
+    --psp-border-strong: #334155;
+    --psp-text: #f1f5f9;
+    --psp-text-2: #94a3b8;
+    --psp-text-muted: #64748b;
+    --psp-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.25);
   }
+
+  /* ==========================================================================
+     SECOND THEME: "ATELIER / INDUSTRIAL & EDITORIAL" (data-skin="crafted")
+     Designed with human tactile proportions, warm mineral/paper surfaces,
+     crisp hairlines, zero neon gradients, and distinct domain typography.
+     ========================================================================== */
+
+  /* 1) WORK LIGHT — "Plano Técnico / Ingeniería Suiza" (Dieter Rams / Field Ledger) */
+  :root[data-skin="crafted"][data-mode="work"]:not(.dark) {
+    --psp-bg: #efede8;
+    --psp-surface: #faf9f5;
+    --psp-surface-2: #e6e3dc;
+    --psp-border: #d5d0c5;
+    --psp-border-strong: #b8b2a6;
+    --psp-text: #191a19;
+    --psp-text-2: #4a4d4a;
+    --psp-text-muted: #70736f;
+    --psp-accent: #c2491d;         /* Signal Vermilion / Industrial Switch */
+    --psp-accent-hover: #a63c15;
+    --psp-accent-fg: #faf9f5;
+    --psp-accent-soft: rgba(194, 73, 29, 0.10);
+    --psp-secondary-ink: #1f4e43;  /* Forest Oxide */
+    --psp-radius-card: 0.375rem;   /* Crisp 6px technical corners */
+    --psp-radius-ctrl: 0.3125rem;  /* 5px mechanical controls */
+    --psp-shadow-card: 0 1px 0 rgba(25, 26, 25, 0.06);
+    --psp-font-heading: 'Helvetica Neue', 'Segoe UI', Arial, system-ui, sans-serif;
+    --psp-font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  /* 2) WORK DARK — "Consola SCADA Carbono Mate" (Zero blue-slate, warm obsidian + amber/oxide) */
+  :root[data-skin="crafted"][data-mode="work"].dark {
+    --psp-bg: #121312;
+    --psp-surface: #1a1c1a;
+    --psp-surface-2: #222522;
+    --psp-border: #2e312e;
+    --psp-border-strong: #434743;
+    --psp-text: #e8e6df;
+    --psp-text-2: #a5a39b;
+    --psp-text-muted: #76756e;
+    --psp-accent: #d96b38;         /* Industrial Copper / Phosphor Amber */
+    --psp-accent-hover: #e47a48;
+    --psp-accent-fg: #121312;
+    --psp-accent-soft: rgba(217, 107, 56, 0.14);
+    --psp-secondary-ink: #6fa899;
+    --psp-radius-card: 0.375rem;
+    --psp-radius-ctrl: 0.3125rem;
+    --psp-shadow-card: 0 1px 0 rgba(0, 0, 0, 0.45);
+    --psp-font-heading: 'Helvetica Neue', 'Segoe UI', Arial, system-ui, sans-serif;
+    --psp-font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  /* 3) PERSONAL LIGHT — "Papelería Analógica & Cuaderno Editorial" (Cotton Paper, Serif & Terracotta/Olive) */
+  :root[data-skin="crafted"][data-mode="personal"]:not(.dark) {
+    --psp-bg: #f5efe4;
+    --psp-surface: #fffdf9;
+    --psp-surface-2: #ece4d5;
+    --psp-border: #dfd6c5;
+    --psp-border-strong: #c8bca8;
+    --psp-text: #241f1b;
+    --psp-text-2: #5c534a;
+    --psp-text-muted: #857a6e;
+    --psp-accent: #466049;         /* Botanical Olive / Sage Ink */
+    --psp-accent-hover: #384e3b;
+    --psp-accent-fg: #fffdf9;
+    --psp-accent-soft: rgba(70, 96, 73, 0.11);
+    --psp-secondary-ink: #b55235;  /* Warm Terracotta Stamp */
+    --psp-radius-card: 0.625rem;   /* 10px soft stationery corners */
+    --psp-radius-ctrl: 0.5rem;
+    --psp-shadow-card: 2px 2px 0 rgba(36, 31, 27, 0.05);
+    --psp-font-heading: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif;
+    --psp-font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  /* 4) PERSONAL DARK — "Nogal & Tinta Nocturna" (Warm Walnut, Parchment & Burnished Clay) */
+  :root[data-skin="crafted"][data-mode="personal"].dark {
+    --psp-bg: #171412;
+    --psp-surface: #211d1a;
+    --psp-surface-2: #2a2420;
+    --psp-border: #352e29;
+    --psp-border-strong: #4a4039;
+    --psp-text: #efe9df;
+    --psp-text-2: #b0a498;
+    --psp-text-muted: #80756b;
+    --psp-accent: #88a886;         /* Soft Lichen Sage */
+    --psp-accent-hover: #9ab998;
+    --psp-accent-fg: #171412;
+    --psp-accent-soft: rgba(136, 168, 134, 0.14);
+    --psp-secondary-ink: #d47958;
+    --psp-radius-card: 0.625rem;
+    --psp-radius-ctrl: 0.5rem;
+    --psp-shadow-card: 2px 2px 0 rgba(0, 0, 0, 0.35);
+    --psp-font-heading: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Times New Roman', serif;
+    --psp-font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
   body {
     margin: 0;
     overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
+    background-color: var(--psp-bg);
+    color: var(--psp-text);
+    font-family: var(--psp-font-body);
+    transition: background-color 160ms ease, color 160ms ease;
   }
 }
 
-/* Custom thin scrollbars for desktop */
+/* Subtle engineering dot grid ONLY for Crafted Work mode */
+html[data-skin="crafted"][data-mode="work"]:not(.dark) body {
+  background-image: radial-gradient(rgba(25, 26, 25, 0.075) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+html[data-skin="crafted"][data-mode="work"].dark body {
+  background-image: radial-gradient(rgba(232, 230, 223, 0.045) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* Semantic helper classes usable across components */
+.psp-app-bg {
+  background-color: var(--psp-bg);
+  color: var(--psp-text);
+}
+
+.psp-surface {
+  background-color: var(--psp-surface);
+  border-color: var(--psp-border);
+  border-radius: var(--psp-radius-card);
+  box-shadow: var(--psp-shadow-card);
+}
+
+.psp-surface-flat {
+  background-color: var(--psp-surface);
+  border-color: var(--psp-border);
+}
+
+.psp-surface-2 {
+  background-color: var(--psp-surface-2);
+  border-color: var(--psp-border);
+}
+
+.psp-input {
+  background-color: var(--psp-surface);
+  border: 1px solid var(--psp-border-strong);
+  border-radius: var(--psp-radius-ctrl);
+  color: var(--psp-text);
+}
+.psp-input::placeholder {
+  color: var(--psp-text-muted);
+}
+.psp-input:focus {
+  outline: none;
+  border-color: var(--psp-accent);
+  box-shadow: 0 0 0 2px var(--psp-accent-soft);
+}
+
+.psp-heading {
+  font-family: var(--psp-font-heading);
+}
+
+.psp-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.psp-btn-primary {
+  background-color: var(--psp-accent);
+  color: var(--psp-accent-fg);
+  border-radius: var(--psp-radius-ctrl);
+}
+.psp-btn-primary:hover {
+  background-color: var(--psp-accent-hover);
+}
+
+/* Custom thin scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -25,9 +224,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.4);
+  background: rgba(140, 140, 132, 0.38);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.65);
+  background: rgba(120, 120, 112, 0.62);
 }

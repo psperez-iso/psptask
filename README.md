@@ -1,4 +1,4 @@
-# PSPtask (`v0.1.1`)
+# PSPtask (`v0.1.2`)
 
 Aplicación Web Progresiva (**PWA**) **100% Local-First** (basada en **IndexedDB**, sin almacenar información en servidores externos) diseñada para operar en dos entornos estrictamente aislados:
 
@@ -7,7 +7,7 @@ Aplicación Web Progresiva (**PWA**) **100% Local-First** (basada en **IndexedDB
 
 ---
 
-## Novedades incluidas en `v0.1.1` (Fase 1)
+## Novedades incluidas en `v0.1.2` (Fase 1)
 
 - **Despliegue automático en GitHub Pages** mediante `.github/workflows/deploy.yml` (React 18 + Vite + Tailwind CSS con rutas relativas `./`).
 - **PWA Instalable Offline** en PC y Móvil (`manifest.webmanifest`, iconos `192x192` y `512x512`, y Service Worker `sw.js`).
@@ -22,14 +22,23 @@ Aplicación Web Progresiva (**PWA**) **100% Local-First** (basada en **IndexedDB
 
 ## Cómo subir a tu repositorio `psptask` desde `vscode.dev`
 
-1. Descomprime `psptask-v0.1.1.zip` en una carpeta de tu ordenador.
+1. Descomprime `psptask-v0.1.2.zip` en una carpeta de tu ordenador.
 2. Abre `vscode.dev` enlazado a tu repositorio `psptask` de GitHub y arrastra/sube todos los archivos y carpetas (**asegúrate de incluir la carpeta `.github`**).
 3. En tu repositorio de GitHub, entra en **Settings → Pages** y en **Build and deployment → Source** selecciona **GitHub Actions**.
 4. Al hacer commit/push a la rama `main` (o `master`), el workflow compilará y publicará automáticamente tu PWA en `https://<tu-usuario>.github.io/psptask/`.
 
 ---
 
-## Changelog `v0.1.1` (Fix CI/CD GitHub Actions)
+## Changelog `v0.1.2` (Fix CI/CD GitHub Actions)
 
 - Eliminado `cache: 'npm'` en `.github/workflows/deploy.yml` para no exigir `package-lock.json` en el repositorio (`Dependencies lock file is not found`).
 - Migrado el pipeline de compilación a **Node.js 24 LTS** con checkout nativo por Git, eliminando los avisos de deprecación de Node.js 20 en `actions/checkout@v4` y `actions/setup-node@v4`.
+
+---
+
+## Changelog `v0.1.2` (Segundo Tema de Autor "Atelier" — Claro/Oscuro para Trabajo y Personal)
+
+- **Nuevo Tema 2 "Atelier (Industrial & Editorial)"** seleccionable desde **Configuración → Identidad Visual y Segundo Tema**, diseñado sin degradados artificiales ni clichés visuales de IA:
+  - **Trabajo (Claro y Oscuro):** Inspirado en cuadernos de ingeniería suiza y consolas SCADA (papel mineral `#EFEDE8` / carbono mate `#121312`, micro-retícula técnica de puntos, esquinas arquitectónicas de `6px`, tipografía grotesca con numeración tabular, códigos OT estampados y acento naranja señal `#C2491D` / cobre `#D96B38`).
+  - **Personal (Claro y Oscuro):** Inspirado en papelería analógica y cuadernos editoriales (papel algodón `#F5EFE4` / nogal nocturno `#171412`, titulares con serifa clásica, borde táctil de papel y acentos verde oliva `#466049` / salvia `#88A886` y terracota).
+- **Armonizador opcional de paleta de etiquetas:** Botón en Configuración para aplicar pigmentos minerales/editoriales a las etiquetas de tareas o volver a los colores digitales vivos en un clic.

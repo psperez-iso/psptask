@@ -1,31 +1,54 @@
-export const APP_VERSION = '0.1.1';
+export const APP_VERSION = '0.1.2';
+
+export const CLASSIC_PALETTES = {
+  work: [
+    { id: 'w-red', name: 'Descargo / Urgente', hex: '#ef4444' },
+    { id: 'w-amber', name: 'Correctivo / Avería', hex: '#f59e0b' },
+    { id: 'w-teal', name: 'O&M Preventivo', hex: '#14b8a6' },
+    { id: 'w-blue', name: 'Ingeniería / SET', hex: '#3b82f6' },
+    { id: 'w-violet', name: 'Proveedor / Contrata', hex: '#8b5cf6' },
+    { id: 'w-emerald', name: 'Cliente / Entrega', hex: '#10b981' }
+  ],
+  personal: [
+    { id: 'p-indigo', name: 'Seguro (Hogar/Auto)', hex: '#6366f1' },
+    { id: 'p-rose', name: 'Caducidad / ITV', hex: '#f43f5e' },
+    { id: 'p-amber', name: 'Suscripción / Recibo', hex: '#f59e0b' },
+    { id: 'p-emerald', name: 'Compras / Hogar', hex: '#10b981' },
+    { id: 'p-cyan', name: 'Salud / Citas', hex: '#06b6d4' },
+    { id: 'p-purple', name: 'Ocio / Viajes', hex: '#a855f7' }
+  ]
+};
+
+// Natural, non-neon mineral & stationery pigments tailored for the Crafted theme
+export const CRAFTED_PALETTES = {
+  work: [
+    { id: 'w-red', name: 'Descargo / Urgente', hex: '#c2491d' },
+    { id: 'w-amber', name: 'Correctivo / Avería', hex: '#b87d1e' },
+    { id: 'w-teal', name: 'O&M Preventivo', hex: '#286657' },
+    { id: 'w-blue', name: 'Ingeniería / SET', hex: '#2e5a78' },
+    { id: 'w-violet', name: 'Proveedor / Contrata', hex: '#6c546e' },
+    { id: 'w-emerald', name: 'Cliente / Entrega', hex: '#486b3e' }
+  ],
+  personal: [
+    { id: 'p-indigo', name: 'Seguro (Hogar/Auto)', hex: '#3d5a6c' },
+    { id: 'p-rose', name: 'Caducidad / ITV', hex: '#b55235' },
+    { id: 'p-amber', name: 'Suscripción / Recibo', hex: '#a87628' },
+    { id: 'p-emerald', name: 'Compras / Hogar', hex: '#466049' },
+    { id: 'p-cyan', name: 'Salud / Citas', hex: '#496e6b' },
+    { id: 'p-purple', name: 'Ocio / Viajes', hex: '#7c5347' }
+  ]
+};
 
 export const DEFAULT_SETTINGS = {
   id: 'global',
   activeMode: 'work', // 'work' | 'personal' — strictly isolated
+  designTheme: 'classic', // 'classic' (Tema 1 Digital) | 'crafted' (Tema 2 Autor: Industrial & Editorial)
   theme: 'dark', // 'light' | 'dark' | 'system'
   deviceLayoutMode: 'auto', // 'auto' | 'pc' | 'mobile'
   cardColorStyle: 'stripe', // 'stripe' | 'full' | 'glow' | 'minimal'
   defaultBoardStyle: 'trello', // 'trello' | 'planner' | 'keep' | 'onenote'
   infoSectionMode: 'hybrid', // 'hybrid' (Opción 3 defecto) | 'wiki' (Opción 1) | 'cards' (Opción 2)
-  colorPalettes: {
-    work: [
-      { id: 'w-red', name: 'Descargo / Urgente', hex: '#ef4444' },
-      { id: 'w-amber', name: 'Correctivo / Avería', hex: '#f59e0b' },
-      { id: 'w-teal', name: 'O&M Preventivo', hex: '#14b8a6' },
-      { id: 'w-blue', name: 'Ingeniería / SET', hex: '#3b82f6' },
-      { id: 'w-violet', name: 'Proveedor / Contrata', hex: '#8b5cf6' },
-      { id: 'w-emerald', name: 'Cliente / Entrega', hex: '#10b981' }
-    ],
-    personal: [
-      { id: 'p-indigo', name: 'Seguro (Hogar/Auto)', hex: '#6366f1' },
-      { id: 'p-rose', name: 'Caducidad / ITV', hex: '#f43f5e' },
-      { id: 'p-amber', name: 'Suscripción / Recibo', hex: '#f59e0b' },
-      { id: 'p-emerald', name: 'Compras / Hogar', hex: '#10b981' },
-      { id: 'p-cyan', name: 'Salud / Citas', hex: '#06b6d4' },
-      { id: 'p-purple', name: 'Ocio / Viajes', hex: '#a855f7' }
-    ]
-  }
+  colorPalettes: CLASSIC_PALETTES
 };
 
 export const DEFAULT_FIELD_DEFS = [

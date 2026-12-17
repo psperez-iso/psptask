@@ -12,7 +12,8 @@ import {
   Sun,
   Moon,
   Sparkles,
-  FolderArchive
+  FolderArchive,
+  Compass
 } from 'lucide-react';
 import {
   initializeDatabaseIfNeeded,
@@ -81,33 +82,70 @@ export default function App() {
     reloadAll();
   }, [reloadAll]);
 
-  // Responsive listener for dedicated PC vs Mobile layout
   useEffect(() => {
     const onResize = () => setIsViewportMobile(window.innerWidth < 768);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // Apply Dark / Light theme
+  // Sync Dark/Light + Design Skin ('classic' | 'crafted') + Isolated Mode ('work' | 'personal') to <html>
   useEffect(() => {
     const root = document.documentElement;
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const shouldBeDark =
-      settings.theme === 'dark' || (settings.theme === 'system' && prefersDark);
-    root.classList.toggle('dark', shouldBeDark);
-  }, [settings.theme]);
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+    const applyVisualAttributes = () => {
+      const shouldBeDark =
+        settings.theme === 'dark' || (settings.theme === 'system' && mediaQuery.matches);
+      root.classList.toggle('dark', shouldBeDark);
+      root.setAttribute('data-skin', settings.designTheme || 'classic');
+      root.setAttribute('data-mode', settings.activeMode || 'work');
+
+      // Update mobile browser status bar theme-color dynamically
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        if ((settings.designTheme || 'classic') === 'crafted') {
+          if (settings.activeMode === 'personal') {
+            metaTheme.setAttribute('content', shouldBeDark ? '#171412' : '#f5efe4');
+          } else {
+            metaTheme.setAttribute('content', shouldBeDark ? '#121312' : '#efede8');
+          }
+        } else {
+          metaTheme.setAttribute('content', shouldBeDark ? '#0f172a' : '#f8fafc');
+        }
+      }
+    };
+
+    applyVisualAttributes();
+    mediaQuery.addEventListener?.('change', applyVisualAttributes);
+    return () => mediaQuery.removeEventListener?.('change', applyVisualAttributes);
+  }, [settings.theme, settings.designTheme, settings.activeMode]);
 
   const isMobileLayout =
     settings.deviceLayoutMode === 'mobile' ||
     (settings.deviceLayoutMode === 'auto' && isViewportMobile);
 
   const activeMode = settings.activeMode || 'work';
+  const designTheme = settings.designTheme || 'classic';
+  const isCrafted = designTheme === 'crafted';
   const isWork = activeMode === 'work';
   const currentPalette = settings.colorPalettes?.[activeMode] || [];
+
+  const isCurrentlyDark =
+    settings.theme === 'dark' ||
+    (settings.theme === 'system' &&
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches);
 
   const handleUpdateSettings = async (nextSettings) => {
     setSettings(nextSettings);
     await putInStore('settings', nextSettings);
+  };
+
+  const handleToggleLightDark = () => {
+    handleUpdateSettings({
+      ...settings,
+      theme: isCurrentlyDark ? 'light' : 'dark'
+    });
   };
 
   const handleSwitchMode = async (mode) => {
@@ -115,8 +153,8 @@ export default function App() {
     await handleUpdateSettings({ ...settings, activeMode: mode });
     showToast(
       mode === 'work'
-        ? 'Modo Profesional (Renovables) activado · Datos aislados'
-        : 'Modo Personal (Renovaciones y Vida) activado · Datos aislados'
+        ? 'Entorno Profesional (Renovables) · Datos aislados'
+        : 'Entorno Personal (Renovaciones y Vida) · Datos aislados'
     );
   };
 
@@ -161,7 +199,7 @@ export default function App() {
   const handleAddCatalogItem = async (mode, category, value) => {
     await learnCatalogEntries(mode, [{ category, value }]);
     await reloadAll();
-    showToast(`Añadido "${value}" al autocompletado`);
+    showToast(`Añadido "${value}" al catálogo`);
   };
 
   const handleDeleteCatalogItem = async (id) => {
@@ -205,10 +243,11 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white">
+      <div className="min-h-screen flex items-center justify-center psp-app-bg">
         <div className="text-center space-y-2">
-          <div className="w-10 h-10 rounded-2xl bg-teal-500 animate-pulse mx-auto" />
-          <p className="text-sm text-slate-400">Iniciando motor IndexedDB de PSPtask...</p>
+          <p className="text-xs font-mono uppercase tracking-widest opacity-60">
+            PSPtask · IndexedDB
+          </p>
         </div>
       </div>
     );
@@ -219,6 +258,7 @@ export default function App() {
       return (
         <InboxDashboardView
           activeMode={activeMode}
+          designTheme={designTheme}
           tasks={tasks}
           palette={currentPalette}
           cardColorStyle={settings.cardColorStyle}
@@ -253,36 +293,56 @@ export default function App() {
           onRequestPersist={handleRequestPersist}
           onExportJSON={handleExportJSON}
           onImportJSON={handleImportJSON}
+          onShowToast={showToast}
         />
       );
     }
 
-    // Preview card for upcoming phases (Phase 2 - 7)
     const navMeta = NAV_ITEMS.find((n) => n.id === activeNav);
     return (
-      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-8 sm:p-12 text-center max-w-2xl mx-auto my-6 space-y-4">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-teal-500/10 text-teal-600 dark:text-teal-400">
-          <Sparkles className="w-3.5 h-3.5" />
-          Arquitectura preparada · {navMeta?.phase}
+      <div
+        className={
+          isCrafted
+            ? 'psp-surface border p-8 sm:p-12 text-center max-w-2xl mx-auto my-6 space-y-4'
+            : 'rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-8 sm:p-12 text-center max-w-2xl mx-auto my-6 space-y-4'
+        }
+        style={isCrafted ? { borderColor: 'var(--psp-border)' } : undefined}
+      >
+        <span
+          className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold"
+          style={
+            isCrafted
+              ? {
+                  backgroundColor: 'var(--psp-surface-2)',
+                  color: 'var(--psp-accent)',
+                  borderRadius: 'var(--psp-radius-ctrl)'
+                }
+              : undefined
+          }
+        >
+          {!isCrafted && <Sparkles className="w-3.5 h-3.5 text-teal-500" />}
+          Planificado · {navMeta?.phase}
         </span>
-        <h2 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-          {navMeta?.label}
-        </h2>
-        <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+        <h2 className="text-2xl font-bold psp-heading">{navMeta?.label}</h2>
+        <p className="text-sm opacity-75 leading-relaxed">
           {activeNav === 'boards' &&
-            `Ya tienes configurado el estilo preferido (${settings.defaultBoardStyle.toUpperCase()}) en Ajustes. En la Fase 2 activaremos los múltiples tableros con vistas intercambiables Trello, Teams Planner, Google Keep y OneNote, junto con adjuntos e imágenes en Fase 3.`}
+            `Estilo seleccionado: ${settings.defaultBoardStyle.toUpperCase()}. En la Fase 2 activaremos los múltiples tableros con vistas Trello, Teams Planner, Google Keep y OneNote.`}
           {activeNav === 'calendar' &&
-            'En la Fase 4 activaremos el Calendario completo estilo Microsoft Teams (vistas Mensual, Semanal, Semana Laboral L-V y Diaria por bloques horarios) conectado a tus tareas y renovaciones.'}
+            'En la Fase 4 activaremos el Calendario completo estilo Microsoft Teams (vistas Mensual, Semanal, Semana Laboral L-V y Diaria por bloques horarios).'}
           {activeNav === 'info' &&
-            `Ya tienes seleccionado el modo "${settings.infoSectionMode}" (Opción 3 Híbrida por defecto, cambiable en Configuración). En la Fase 5 activaremos el almacén completo de fichas, pólizas y páginas Wiki.`}
+            `Modo configurado: "${settings.infoSectionMode}" (Opción 3 Híbrida por defecto). En la Fase 5 activaremos el almacén completo de fichas, pólizas y páginas Wiki.`}
           {activeNav === 'analytics' &&
-            'En la Fase 6 activaremos el Analizador con filtros avanzados por planta, proveedor, etiqueta, fechas o gastos anuales de seguros, con exportación directa a Excel (.xlsx) y PDF con diseño ejecutivo moderno, además del archivado comprimido en carpeta local del PC.'}
+            'En la Fase 6 activaremos el Analizador con filtros avanzados, exportación a Excel (.xlsx) y PDF con diseño editorial/ejecutivo, y archivado comprimido en carpeta local del PC.'}
         </p>
         <div className="pt-2">
           <button
             type="button"
             onClick={() => setActiveNav('inbox')}
-            className="px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold"
+            className={
+              isCrafted
+                ? 'psp-btn-primary px-5 py-2.5 text-xs font-semibold'
+                : 'px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold'
+            }
           >
             Volver a Bandeja Activa
           </button>
@@ -291,46 +351,125 @@ export default function App() {
     );
   };
 
+  // ==========================================================================
+  // RENDER SHELL (Adapts cleanly between Crafted & Classic, PC & Mobile)
+  // ==========================================================================
   return (
-    <div className="min-h-screen flex bg-slate-100/70 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      {/* DEDICATED PC SIDEBAR (Hidden in Mobile Layout) */}
+    <div
+      className={`min-h-screen flex ${
+        isCrafted
+          ? 'psp-app-bg'
+          : 'bg-slate-100/70 dark:bg-slate-950 text-slate-900 dark:text-slate-100'
+      }`}
+    >
+      {/* DEDICATED PC SIDEBAR */}
       {!isMobileLayout && (
-        <aside className="w-68 shrink-0 border-r border-slate-200/80 dark:border-slate-800/90 bg-white dark:bg-slate-900 flex flex-col justify-between p-4">
+        <aside
+          className={`w-68 shrink-0 border-r flex flex-col justify-between p-4 ${
+            isCrafted
+              ? 'psp-surface-flat'
+              : 'border-slate-200/80 dark:border-slate-800/90 bg-white dark:bg-slate-900'
+          }`}
+        >
           <div className="space-y-6">
             {/* Brand */}
             <div className="flex items-center justify-between px-2">
               <div className="flex items-center gap-2.5">
-                <div
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center text-white font-black shadow-md ${
-                    isWork
-                      ? 'bg-gradient-to-br from-teal-600 to-sky-600'
-                      : 'bg-gradient-to-br from-indigo-600 to-purple-600'
-                  }`}
-                >
-                  P
-                </div>
+                {isCrafted ? (
+                  <div
+                    className="w-8 h-8 flex items-center justify-center font-mono font-bold text-sm border"
+                    style={{
+                      backgroundColor: 'var(--psp-text)',
+                      color: 'var(--psp-surface)',
+                      borderColor: 'var(--psp-text)',
+                      borderRadius: isWork ? '4px' : '8px'
+                    }}
+                  >
+                    P
+                  </div>
+                ) : (
+                  <div
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center text-white font-black shadow-md ${
+                      isWork
+                        ? 'bg-gradient-to-br from-teal-600 to-sky-600'
+                        : 'bg-gradient-to-br from-indigo-600 to-purple-600'
+                    }`}
+                  >
+                    P
+                  </div>
+                )}
+
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <span className="font-extrabold tracking-tight text-base">PSPtask</span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">
+                    <span className="font-bold tracking-tight text-base psp-heading">
+                      PSPtask
+                    </span>
+                    <span
+                      className="text-[10px] font-mono px-1.5 py-0.5"
+                      style={
+                        isCrafted
+                          ? {
+                              backgroundColor: 'var(--psp-surface-2)',
+                              color: 'var(--psp-text-muted)',
+                              borderRadius: '3px'
+                            }
+                          : undefined
+                      }
+                    >
                       v{APP_VERSION}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400">Local-First IndexedDB PWA</p>
+                  <p
+                    className="text-[11px]"
+                    style={{ color: isCrafted ? 'var(--psp-text-muted)' : '#94a3b8' }}
+                  >
+                    {isCrafted
+                      ? isWork
+                        ? 'Ingeniería · Local DB'
+                        : 'Cuaderno · Local DB'
+                      : 'Local-First IndexedDB PWA'}
+                  </p>
                 </div>
               </div>
             </div>
 
             {/* Dual Isolated Mode Switcher */}
-            <div className="p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-950 border border-slate-200/60 dark:border-slate-800 grid grid-cols-2 gap-1">
+            <div
+              className={`p-1 border grid grid-cols-2 gap-1 ${
+                isCrafted
+                  ? ''
+                  : 'rounded-2xl bg-slate-100 dark:bg-slate-950 border-slate-200/60 dark:border-slate-800'
+              }`}
+              style={
+                isCrafted
+                  ? {
+                      backgroundColor: 'var(--psp-surface-2)',
+                      borderColor: 'var(--psp-border)',
+                      borderRadius: 'var(--psp-radius-ctrl)'
+                    }
+                  : undefined
+              }
+            >
               <button
                 type="button"
                 onClick={() => handleSwitchMode('work')}
-                className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-bold transition ${
-                  isWork
-                    ? 'bg-teal-600 text-white shadow'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                className={`flex items-center justify-center gap-1.5 py-2 px-2.5 text-xs font-bold transition ${
+                  !isCrafted
+                    ? isWork
+                      ? 'rounded-xl bg-teal-600 text-white shadow'
+                      : 'rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    : ''
                 }`}
+                style={
+                  isCrafted
+                    ? {
+                        borderRadius: '4px',
+                        backgroundColor: isWork ? 'var(--psp-surface)' : 'transparent',
+                        color: isWork ? 'var(--psp-text)' : 'var(--psp-text-muted)',
+                        boxShadow: isWork ? '0 1px 2px rgba(0,0,0,0.08)' : 'none'
+                      }
+                    : undefined
+                }
               >
                 <Briefcase className="w-3.5 h-3.5" />
                 Trabajo
@@ -338,11 +477,23 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleSwitchMode('personal')}
-                className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-bold transition ${
-                  !isWork
-                    ? 'bg-indigo-600 text-white shadow'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                className={`flex items-center justify-center gap-1.5 py-2 px-2.5 text-xs font-bold transition ${
+                  !isCrafted
+                    ? !isWork
+                      ? 'rounded-xl bg-indigo-600 text-white shadow'
+                      : 'rounded-xl text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    : ''
                 }`}
+                style={
+                  isCrafted
+                    ? {
+                        borderRadius: '4px',
+                        backgroundColor: !isWork ? 'var(--psp-surface)' : 'transparent',
+                        color: !isWork ? 'var(--psp-text)' : 'var(--psp-text-muted)',
+                        boxShadow: !isWork ? '0 1px 2px rgba(0,0,0,0.08)' : 'none'
+                      }
+                    : undefined
+                }
               >
                 <HeartHandshake className="w-3.5 h-3.5" />
                 Personal
@@ -354,6 +505,41 @@ export default function App() {
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const active = activeNav === item.id;
+
+                if (isCrafted) {
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveNav(item.id)}
+                      className="w-full flex items-center justify-between px-3 py-2 text-sm font-medium transition"
+                      style={{
+                        borderRadius: 'var(--psp-radius-ctrl)',
+                        backgroundColor: active ? 'var(--psp-accent-soft)' : 'transparent',
+                        color: active ? 'var(--psp-accent)' : 'var(--psp-text-2)',
+                        fontWeight: active ? 600 : 500
+                      }}
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Icon className="w-4 h-4" />
+                        {item.label}
+                      </span>
+                      {!item.ready && (
+                        <span
+                          className="text-[10px] font-mono px-1.5 py-0.5"
+                          style={{
+                            backgroundColor: 'var(--psp-surface-2)',
+                            color: 'var(--psp-text-muted)',
+                            borderRadius: '3px'
+                          }}
+                        >
+                          {item.phase}
+                        </span>
+                      )}
+                    </button>
+                  );
+                }
+
                 return (
                   <button
                     key={item.id}
@@ -382,25 +568,32 @@ export default function App() {
             </nav>
           </div>
 
-          {/* PC Bottom Quick Status */}
-          <div className="space-y-2 pt-4 border-t border-slate-200/80 dark:border-slate-800">
-            <div className="flex items-center justify-between px-2 text-xs text-slate-500 dark:text-slate-400">
-              <span className="inline-flex items-center gap-1.5">
-                <FolderArchive className="w-3.5 h-3.5" />
-                Modo PC Activo
-              </span>
+          {/* PC Bottom Quick Status + Active Theme Indicator */}
+          <div
+            className="space-y-2 pt-4 border-t"
+            style={{ borderColor: isCrafted ? 'var(--psp-border)' : undefined }}
+          >
+            <div className="flex items-center justify-between px-2 text-xs opacity-75">
               <button
                 type="button"
-                onClick={() =>
-                  handleUpdateSettings({
-                    ...settings,
-                    theme: settings.theme === 'dark' ? 'light' : 'dark'
-                  })
-                }
-                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800"
-                title="Cambiar tema claro/oscuro"
+                onClick={() => setActiveNav('settings')}
+                className="inline-flex items-center gap-1.5 hover:underline"
+                title="Cambiar familia de tema en Configuración"
               >
-                {settings.theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+                {isCrafted ? <Compass className="w-3.5 h-3.5" /> : <FolderArchive className="w-3.5 h-3.5" />}
+                {isCrafted ? 'Tema Atelier' : 'Tema Digital'}
+              </button>
+              <button
+                type="button"
+                onClick={handleToggleLightDark}
+                className="p-1.5 rounded-lg hover:black/5 dark:hover:bg-white/5"
+                title="Alternar modo Claro / Oscuro"
+              >
+                {isCurrentlyDark ? (
+                  <Sun className="w-4 h-4 text-amber-400" />
+                ) : (
+                  <Moon className="w-4 h-4" />
+                )}
               </button>
             </div>
           </div>
@@ -409,50 +602,119 @@ export default function App() {
 
       {/* MAIN CONTENT AREA */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Header (Compact & non-overlapping on Mobile, Rich on PC) */}
-        <header className="sticky top-0 z-30 backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-b border-slate-200/80 dark:border-slate-800 px-4 sm:px-6 py-3">
+        {/* Top Header */}
+        <header
+          className={`sticky top-0 z-30 border-b px-4 sm:px-6 py-3 ${
+            isCrafted
+              ? 'psp-surface-flat'
+              : 'backdrop-blur-md bg-white/85 dark:bg-slate-900/85 border-slate-200/80 dark:border-slate-800'
+          }`}
+        >
           <div className="flex items-center justify-between gap-2">
             {isMobileLayout ? (
               <div className="flex items-center gap-2 min-w-0">
                 <div
-                  className={`w-8 h-8 rounded-xl shrink-0 flex items-center justify-center text-white font-black text-sm ${
-                    isWork ? 'bg-teal-600' : 'bg-indigo-600'
+                  className={`w-7 h-7 shrink-0 flex items-center justify-center font-bold text-xs ${
+                    isCrafted
+                      ? 'font-mono'
+                      : `rounded-xl text-white font-black ${isWork ? 'bg-teal-600' : 'bg-indigo-600'}`
                   }`}
+                  style={
+                    isCrafted
+                      ? {
+                          backgroundColor: 'var(--psp-text)',
+                          color: 'var(--psp-surface)',
+                          borderRadius: isWork ? '4px' : '7px'
+                        }
+                      : undefined
+                  }
                 >
                   P
                 </div>
                 <div className="truncate">
-                  <span className="font-extrabold text-sm">PSPtask</span>
-                  <span className="ml-1.5 text-[10px] font-mono text-slate-400">v{APP_VERSION}</span>
+                  <span className="font-bold text-sm psp-heading">PSPtask</span>
+                  <span className="ml-1.5 text-[10px] font-mono opacity-60">v{APP_VERSION}</span>
                 </div>
               </div>
             ) : (
-              <div>
-                <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-bold psp-heading">
                   {NAV_ITEMS.find((n) => n.id === activeNav)?.label}
                 </h2>
+                {isCrafted && (
+                  <span
+                    className="text-[10px] font-mono uppercase px-2 py-0.5 border"
+                    style={{
+                      borderColor: 'var(--psp-border)',
+                      color: 'var(--psp-text-muted)',
+                      borderRadius: '3px'
+                    }}
+                  >
+                    {isWork ? 'Modo Ingeniería' : 'Modo Editorial'} · {isCurrentlyDark ? 'Oscuro' : 'Claro'}
+                  </span>
+                )}
               </div>
             )}
 
-            {/* Right Controls */}
             <div className="flex items-center gap-2 shrink-0">
               {isMobileLayout && (
-                <div className="inline-flex rounded-xl p-0.5 bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700">
+                <div
+                  className={`inline-flex p-0.5 border ${
+                    isCrafted
+                      ? ''
+                      : 'rounded-xl bg-slate-100 dark:bg-slate-800 border-slate-200/70 dark:border-slate-700'
+                  }`}
+                  style={
+                    isCrafted
+                      ? {
+                          backgroundColor: 'var(--psp-surface-2)',
+                          borderColor: 'var(--psp-border)',
+                          borderRadius: 'var(--psp-radius-ctrl)'
+                        }
+                      : undefined
+                  }
+                >
                   <button
                     type="button"
                     onClick={() => handleSwitchMode('work')}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
-                      isWork ? 'bg-teal-600 text-white' : 'text-slate-500 dark:text-slate-400'
+                    className={`px-2.5 py-1 text-[11px] font-bold transition ${
+                      !isCrafted
+                        ? isWork
+                          ? 'rounded-lg bg-teal-600 text-white'
+                          : 'rounded-lg text-slate-500 dark:text-slate-400'
+                        : ''
                     }`}
+                    style={
+                      isCrafted
+                        ? {
+                            borderRadius: '3px',
+                            backgroundColor: isWork ? 'var(--psp-surface)' : 'transparent',
+                            color: isWork ? 'var(--psp-text)' : 'var(--psp-text-muted)'
+                          }
+                        : undefined
+                    }
                   >
                     Trabajo
                   </button>
                   <button
                     type="button"
                     onClick={() => handleSwitchMode('personal')}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
-                      !isWork ? 'bg-indigo-600 text-white' : 'text-slate-500 dark:text-slate-400'
+                    className={`px-2.5 py-1 text-[11px] font-bold transition ${
+                      !isCrafted
+                        ? !isWork
+                          ? 'rounded-lg bg-indigo-600 text-white'
+                          : 'rounded-lg text-slate-500 dark:text-slate-400'
+                        : ''
                     }`}
+                    style={
+                      isCrafted
+                        ? {
+                            borderRadius: '3px',
+                            backgroundColor: !isWork ? 'var(--psp-surface)' : 'transparent',
+                            color: !isWork ? 'var(--psp-text)' : 'var(--psp-text-muted)'
+                          }
+                        : undefined
+                    }
                   >
                     Personal
                   </button>
@@ -462,16 +724,24 @@ export default function App() {
               {isMobileLayout && (
                 <button
                   type="button"
-                  onClick={() =>
-                    handleUpdateSettings({
-                      ...settings,
-                      theme: settings.theme === 'dark' ? 'light' : 'dark'
-                    })
+                  onClick={handleToggleLightDark}
+                  className="p-2 border"
+                  style={
+                    isCrafted
+                      ? {
+                          backgroundColor: 'var(--psp-surface-2)',
+                          borderColor: 'var(--psp-border)',
+                          borderRadius: 'var(--psp-radius-ctrl)'
+                        }
+                      : { borderRadius: '0.75rem' }
                   }
-                  className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
-                  aria-label="Tema"
+                  aria-label="Cambiar tema claro u oscuro"
                 >
-                  {settings.theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+                  {isCurrentlyDark ? (
+                    <Sun className="w-4 h-4 text-amber-400" />
+                  ) : (
+                    <Moon className="w-4 h-4" />
+                  )}
                 </button>
               )}
 
@@ -482,9 +752,13 @@ export default function App() {
                     setEditingTask(null);
                     setModalOpen(true);
                   }}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white shadow transition ${
-                    isWork ? 'bg-teal-600 hover:bg-teal-500' : 'bg-indigo-600 hover:bg-indigo-500'
-                  }`}
+                  className={
+                    isCrafted
+                      ? 'psp-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold transition'
+                      : `inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white shadow transition ${
+                          isWork ? 'bg-teal-600 hover:bg-teal-500' : 'bg-indigo-600 hover:bg-indigo-500'
+                        }`
+                  }
                 >
                   <Plus className="w-4 h-4" />
                   Captura Rápida
@@ -494,7 +768,6 @@ export default function App() {
           </div>
         </header>
 
-        {/* Main Scrollable Viewport — generous bottom padding on mobile so nothing overlaps */}
         <main
           className={`flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto ${
             isMobileLayout ? 'pb-28' : 'pb-10'
@@ -504,7 +777,7 @@ export default function App() {
         </main>
       </div>
 
-      {/* DEDICATED MOBILE FLOATING ACTION BUTTON + BOTTOM BAR (Zero overlap) */}
+      {/* DEDICATED MOBILE FAB + BOTTOM BAR */}
       {isMobileLayout && (
         <>
           <button
@@ -514,16 +787,26 @@ export default function App() {
               setModalOpen(true);
             }}
             aria-label="Nueva tarea rápida"
-            className={`fixed right-4 bottom-20 z-40 w-13 h-13 p-3.5 rounded-2xl text-white shadow-xl active:scale-95 transition ${
-              isWork
-                ? 'bg-teal-600 shadow-teal-600/35'
-                : 'bg-indigo-600 shadow-indigo-600/35'
-            }`}
+            className={
+              isCrafted
+                ? 'psp-btn-primary fixed right-4 bottom-20 z-40 p-3.5 shadow-lg active:scale-95 transition'
+                : `fixed right-4 bottom-20 z-40 p-3.5 rounded-2xl text-white shadow-xl active:scale-95 transition ${
+                    isWork
+                      ? 'bg-teal-600 shadow-teal-600/35'
+                      : 'bg-indigo-600 shadow-indigo-600/35'
+                  }`
+            }
           >
             <Plus className="w-6 h-6" />
           </button>
 
-          <nav className="fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-1 py-1.5">
+          <nav
+            className={`fixed bottom-0 inset-x-0 z-40 border-t px-1 py-1.5 ${
+              isCrafted
+                ? 'psp-surface-flat'
+                : 'bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-slate-200 dark:border-slate-800'
+            }`}
+          >
             <div className="grid grid-cols-6 gap-0.5 max-w-lg mx-auto">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
@@ -533,16 +816,38 @@ export default function App() {
                     key={item.id}
                     type="button"
                     onClick={() => setActiveNav(item.id)}
-                    className={`flex flex-col items-center justify-center py-1 rounded-xl transition ${
-                      active
-                        ? isWork
-                          ? 'text-teal-600 dark:text-teal-400 font-bold'
-                          : 'text-indigo-600 dark:text-indigo-400 font-bold'
-                        : 'text-slate-400 dark:text-slate-500'
-                    }`}
+                    className="flex flex-col items-center justify-center py-1 rounded-lg transition"
+                    style={
+                      isCrafted
+                        ? {
+                            color: active ? 'var(--psp-accent)' : 'var(--psp-text-muted)',
+                            fontWeight: active ? 700 : 500
+                          }
+                        : undefined
+                    }
                   >
-                    <Icon className="w-4 h-4" />
-                    <span className="text-[10px] mt-0.5 truncate max-w-full px-0.5">
+                    <Icon
+                      className={`w-4 h-4 ${
+                        !isCrafted
+                          ? active
+                            ? isWork
+                              ? 'text-teal-600 dark:text-teal-400'
+                              : 'text-indigo-600 dark:text-indigo-400'
+                            : 'text-slate-400 dark:text-slate-500'
+                          : ''
+                      }`}
+                    />
+                    <span
+                      className={`text-[10px] mt-0.5 truncate max-w-full px-0.5 ${
+                        !isCrafted
+                          ? active
+                            ? isWork
+                              ? 'text-teal-600 dark:text-teal-400 font-bold'
+                              : 'text-indigo-600 dark:text-indigo-400 font-bold'
+                            : 'text-slate-400 dark:text-slate-500'
+                          : ''
+                      }`}
+                    >
                       {item.shortLabel}
                     </span>
                   </button>
@@ -553,7 +858,6 @@ export default function App() {
         </>
       )}
 
-      {/* Quick Capture / Edit Modal */}
       <QuickCaptureModal
         open={modalOpen}
         onClose={() => {
@@ -562,15 +866,31 @@ export default function App() {
         }}
         onSave={handleSaveTask}
         activeMode={activeMode}
+        designTheme={designTheme}
         palette={currentPalette}
         fieldDefs={fieldDefs}
         catalogs={catalogs}
         editingTask={editingTask}
       />
 
-      {/* Non-intrusive Toast Notification */}
       {toast && (
-        <div className="fixed top-16 right-4 z-50 max-w-xs px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-xl">
+        <div
+          className="fixed top-16 right-4 z-50 max-w-xs px-4 py-2.5 text-xs font-semibold shadow-xl border"
+          style={
+            isCrafted
+              ? {
+                  backgroundColor: 'var(--psp-text)',
+                  color: 'var(--psp-surface)',
+                  borderColor: 'var(--psp-border-strong)',
+                  borderRadius: 'var(--psp-radius-ctrl)'
+                }
+              : {
+                  borderRadius: '1rem',
+                  backgroundColor: '#0f172a',
+                  color: '#ffffff'
+                }
+          }
+        >
           {toast}
         </div>
       )}

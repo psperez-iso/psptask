@@ -7,6 +7,7 @@ export default function QuickCaptureModal({
   onClose,
   onSave,
   activeMode,
+  designTheme = 'classic',
   palette = [],
   fieldDefs = [],
   catalogs = [],
@@ -41,6 +42,8 @@ export default function QuickCaptureModal({
   if (!open) return null;
 
   const activeFields = fieldDefs.filter((f) => f.mode === activeMode && f.enabled !== false);
+  const isWork = activeMode === 'work';
+  const isCrafted = designTheme === 'crafted';
 
   const handleFieldChange = (key, val) => {
     setCustomValues((prev) => ({ ...prev, [key]: val }));
@@ -50,7 +53,6 @@ export default function QuickCaptureModal({
     e.preventDefault();
     if (!title.trim()) return;
 
-    // Collect entries that should feed the self-learning autocomplete database
     const learnedEntries = [];
     for (const f of activeFields) {
       if (f.type === 'autocomplete' && customValues[f.key]) {
@@ -78,12 +80,275 @@ export default function QuickCaptureModal({
     onSave(payload, learnedEntries);
   };
 
-  const isWork = activeMode === 'work';
+  if (isCrafted) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 p-0 sm:p-4">
+        <div
+          className="w-full sm:max-w-2xl max-h-[92vh] flex flex-col border shadow-2xl overflow-hidden"
+          style={{
+            backgroundColor: 'var(--psp-surface)',
+            borderColor: 'var(--psp-border-strong)',
+            borderRadius: 'var(--psp-radius-card)'
+          }}
+        >
+          {/* Header */}
+          <div
+            className="flex items-center justify-between px-5 py-4 border-b"
+            style={{
+              borderColor: 'var(--psp-border)',
+              backgroundColor: 'var(--psp-surface-2)'
+            }}
+          >
+            <div>
+              <span
+                className="text-[10px] font-mono font-bold uppercase tracking-[0.14em]"
+                style={{ color: 'var(--psp-accent)' }}
+              >
+                {isWork ? 'FICHA TÉCNICA · RENOVABLES' : 'CUADERNO PERSONAL · ENTRADA'}
+              </span>
+              <h2
+                className="text-lg font-bold psp-heading mt-0.5"
+                style={{ color: 'var(--psp-text)' }}
+              >
+                {editingTask
+                  ? 'Editar entrada'
+                  : isWork
+                  ? 'Registrar orden de trabajo / actuación'
+                  : 'Nueva renovación o recordatorio'}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 border transition"
+              style={{
+                borderColor: 'var(--psp-border-strong)',
+                borderRadius: 'var(--psp-radius-ctrl)',
+                color: 'var(--psp-text-2)'
+              }}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
 
+          <form onSubmit={handleSubmit} className="overflow-y-auto p-5 space-y-4">
+            <div>
+              <label
+                className="block text-xs font-semibold mb-1"
+                style={{ color: 'var(--psp-text-2)' }}
+              >
+                Título *
+              </label>
+              <input
+                type="text"
+                required
+                autoFocus
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={
+                  isWork
+                    ? 'Ej. Revisión protecciones SET / Seguimiento proveedor seguidores...'
+                    : 'Ej. Renovación seguro hogar / Caducidad ITV / Suscripción...'
+                }
+                className="psp-input w-full px-3 py-2 text-sm font-medium"
+              />
+            </div>
+
+            <div>
+              <label
+                className="block text-xs font-semibold mb-1.5"
+                style={{ color: 'var(--psp-text-2)' }}
+              >
+                Clasificación por color
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {palette.map((c) => {
+                  const active = colorId === c.id;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setColorId(c.id)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border transition"
+                      style={{
+                        borderRadius: 'var(--psp-radius-ctrl)',
+                        backgroundColor: active ? `${c.hex}18` : 'transparent',
+                        borderColor: active ? c.hex : 'var(--psp-border-strong)',
+                        color: active ? c.hex : 'var(--psp-text-2)'
+                      }}
+                    >
+                      <span
+                        className="w-2.5 h-2.5"
+                        style={{
+                          backgroundColor: c.hex,
+                          borderRadius: isWork ? '1px' : '9999px'
+                        }}
+                      />
+                      {c.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label
+                  className="block text-xs font-semibold mb-1"
+                  style={{ color: 'var(--psp-text-2)' }}
+                >
+                  Fecha objetivo / Vencimiento
+                </label>
+                <input
+                  type="date"
+                  value={dueDate}
+                  onChange={(e) => setDueDate(e.target.value)}
+                  className="psp-input w-full px-3 py-2 text-sm font-mono"
+                />
+              </div>
+              <div>
+                <label
+                  className="block text-xs font-semibold mb-1"
+                  style={{ color: 'var(--psp-text-2)' }}
+                >
+                  Prioridad
+                </label>
+                <select
+                  value={priority}
+                  onChange={(e) => setPriority(e.target.value)}
+                  className="psp-input w-full px-3 py-2 text-sm"
+                >
+                  <option value="baja">Baja</option>
+                  <option value="media">Media</option>
+                  <option value="alta">Alta / Crítica</option>
+                </select>
+              </div>
+            </div>
+
+            <div
+              className="pt-3 border-t"
+              style={{ borderColor: 'var(--psp-border)' }}
+            >
+              <div className="flex items-center justify-between mb-2.5">
+                <span
+                  className="text-[11px] font-bold uppercase tracking-wider"
+                  style={{ color: 'var(--psp-text-muted)' }}
+                >
+                  {isWork ? 'Datos técnicos de instalación y actores' : 'Detalles de póliza, entidad o renovación'}
+                </span>
+                <span
+                  className="text-[11px] font-mono"
+                  style={{ color: 'var(--psp-text-muted)' }}
+                >
+                  Catálogo auto-aprendido
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {activeFields.map((field) => {
+                  const val = customValues[field.key] || '';
+                  const fieldSuggestions = catalogs.filter(
+                    (c) =>
+                      c.mode === activeMode &&
+                      c.category === (field.catalogCategory || field.key)
+                  );
+
+                  return (
+                    <div key={field.id}>
+                      <label
+                        className="block text-xs font-medium mb-1"
+                        style={{ color: 'var(--psp-text-2)' }}
+                      >
+                        {field.label}
+                      </label>
+                      {field.type === 'autocomplete' ? (
+                        <AutocompleteInput
+                          value={val}
+                          onChange={(v) => handleFieldChange(field.key, v)}
+                          suggestions={fieldSuggestions}
+                          placeholder={field.placeholder || 'Escribe o elige...'}
+                          accentMode={activeMode}
+                          isCrafted={true}
+                        />
+                      ) : field.type === 'select' ? (
+                        <select
+                          value={val}
+                          onChange={(e) => handleFieldChange(field.key, e.target.value)}
+                          className="psp-input w-full px-3 py-2 text-sm"
+                        >
+                          <option value="">— Seleccionar —</option>
+                          {(field.options || []).map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input
+                          type={field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text'}
+                          step={field.type === 'number' ? 'any' : undefined}
+                          value={val}
+                          onChange={(e) => handleFieldChange(field.key, e.target.value)}
+                          placeholder={field.placeholder || ''}
+                          className="psp-input w-full px-3 py-2 text-sm"
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <label
+                className="block text-xs font-semibold mb-1"
+                style={{ color: 'var(--psp-text-2)' }}
+              >
+                Observaciones / Notas
+              </label>
+              <textarea
+                rows={3}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Anotaciones adicionales, teléfonos, referencias..."
+                className="psp-input w-full px-3 py-2 text-sm resize-none"
+              />
+            </div>
+
+            <div
+              className="flex items-center justify-end gap-2.5 pt-3 border-t"
+              style={{ borderColor: 'var(--psp-border)' }}
+            >
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 text-xs font-semibold border transition"
+                style={{
+                  borderColor: 'var(--psp-border-strong)',
+                  borderRadius: 'var(--psp-radius-ctrl)',
+                  color: 'var(--psp-text-2)'
+                }}
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="psp-btn-primary inline-flex items-center gap-2 px-5 py-2 text-xs sm:text-sm font-semibold transition"
+              >
+                <Save className="w-4 h-4" />
+                Guardar entrada
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  // Classic Modal
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-0 sm:p-4">
       <div className="w-full sm:max-w-2xl max-h-[92vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-        {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
           <div>
             <span
@@ -108,7 +373,6 @@ export default function QuickCaptureModal({
           </button>
         </div>
 
-        {/* Form Body */}
         <form onSubmit={handleSubmit} className="overflow-y-auto p-5 space-y-4">
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
@@ -129,7 +393,6 @@ export default function QuickCaptureModal({
             />
           </div>
 
-          {/* Color Tag Picker */}
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
               Etiqueta de Color
@@ -161,7 +424,6 @@ export default function QuickCaptureModal({
             </div>
           </div>
 
-          {/* Date & Priority */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
@@ -190,7 +452,6 @@ export default function QuickCaptureModal({
             </div>
           </div>
 
-          {/* Dynamic Mode Fields with Auto-Learning Autocomplete */}
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
             <div className="flex items-center justify-between mb-2.5">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -253,7 +514,6 @@ export default function QuickCaptureModal({
             </div>
           </div>
 
-          {/* Notes */}
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
               Notas / Detalles
@@ -267,7 +527,6 @@ export default function QuickCaptureModal({
             />
           </div>
 
-          {/* Footer actions */}
           <div className="flex items-center justify-end gap-2.5 pt-2 pb-2">
             <button
               type="button"
